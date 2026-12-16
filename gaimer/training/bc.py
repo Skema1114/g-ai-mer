@@ -9,6 +9,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
+from gaimer.env.fighting_env import TELEMETRY_DIM
 from gaimer.input.actions import FightAction
 from gaimer.training.dataset import DemoDataset
 from gaimer.training.networks import (
@@ -41,7 +42,11 @@ def train_behavioral_cloning(
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
     device = resolve_device(device_pref)
 
-    model = FighterActorCritic(in_channels=frame_stack, num_actions=len(FightAction)).to(device)
+    model = FighterActorCritic(
+        in_channels=frame_stack,
+        num_actions=len(FightAction),
+        telemetry_dim=TELEMETRY_DIM,
+    ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
     criterion = nn.CrossEntropyLoss()
 
@@ -52,11 +57,12 @@ def train_behavioral_cloning(
         total_loss = 0.0
         correct = 0
         total = 0
-        for obs_batch, act_batch in loader:
+        for obs_batch, tel_batch, act_batch in loader:
             obs_batch = obs_batch.to(device)
+            tel_batch = tel_batch.to(device)
             act_batch = act_batch.to(device)
 
-            logits, _ = model(obs_batch)
+            logits, _ = model(obs_batch, tel_batch)
             loss = criterion(logits, act_batch)
 
             optimizer.zero_grad()

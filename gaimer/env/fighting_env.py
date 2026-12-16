@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 import numpy as np
@@ -15,7 +16,7 @@ from gaimer.input.actions import FightAction
 from gaimer.input.base import InputController
 from gaimer.profiles import GameProfile, load_profile
 from gaimer.sim.fighter_sim import FighterSim
-from gaimer.vision.hud import HudAnalyzer, HudState
+from gaimer.vision.hud import HudAnalyzer, HudState, MatchPhase
 
 try:
     import gymnasium as gym
@@ -28,6 +29,27 @@ except ImportError:
     _HAS_GYM = False
 
 _BaseEnv = gym.Env if _HAS_GYM else object
+TELEMETRY_DIM = 6
+
+
+def build_telemetry_vector(
+    hud: HudState,
+    last_action: int = 0,
+    facing: str = "right",
+) -> np.ndarray:
+    """Pack normalized HUD state + context into a 6-float vector for the policy network."""
+    max_act = max(1, len(FightAction) - 1)
+    return np.array(
+        [
+            hud.p1_hp,
+            hud.p2_hp,
+            hud.p1_meter,
+            hud.p2_meter,
+            float(last_action) / float(max_act),
+            1.0 if facing == "right" else 0.0,
+        ],
+        dtype=np.float32,
+    )
 
 
 class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
@@ -42,6 +64,8 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
         controller: InputController | None = None,
         profile: GameProfile | None = None,
         sim: FighterSim | None = None,
+        wait_for_ready_timeout_sec: float = 0.0,
+        on_reset_non_fighting: Callable[[np.ndarray, HudState], None] | None = None,
     ) -> None:
         if _HAS_GYM:
             super().__init__()
@@ -57,6 +81,8 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
             num_frames=cfg.capture.frame_stack,
         )
         self.reward_calc = RewardCalculator(cfg.reward)
+        self.wait_for_ready_timeout_sec = wait_for_ready_timeout_sec
+        self.on_reset_non_fighting = on_reset_non_fighting
         self.num_actions = len(FightAction)
         self.obs_shape = (
             cfg.capture.frame_stack,
@@ -72,6 +98,7 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
 
         self._prev_hud: HudState | None = None
         self._last_rgb: np.ndarray | None = None
+        self._last_action: int = int(FightAction.IDLE)
         self._facing: str = cfg.input.default_facing
 
     def _grab_frame(self) -> np.ndarray:
@@ -81,6 +108,24 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
             raise RuntimeError("FightingGameEnv requires either `sim` or `capture`.")
         return self.capture.grab()
 
+    def _wait_until_round_ready(self, initial_rgb: np.ndarray) -> tuple[np.ndarray, HudState]:
+        rgb = initial_rgb
+        hud = self.hud.analyze(rgb)
+        if self.wait_for_ready_timeout_sec <= 0.0:
+            return rgb, hud
+
+        deadline = time.monotonic() + self.wait_for_ready_timeout_sec
+        while time.monotonic() < deadline:
+            if hud.match_phase == MatchPhase.FIGHTING and hud.p1_hp > 0.85 and hud.p2_hp > 0.85:
+                break
+            if self.on_reset_non_fighting is not None:
+                self.on_reset_non_fighting(rgb, hud)
+            time.sleep(0.4)
+            rgb = self._grab_frame()
+            self.hud.reset()
+            hud = self.hud.analyze(rgb)
+        return rgb, hud
+
     def reset(
         self,
         *,
@@ -88,20 +133,24 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
         options: dict[str, Any] | None = None,
     ) -> tuple[np.ndarray, dict[str, Any]]:
         self.hud.reset()
+        self._last_action = int(FightAction.IDLE)
         if self.controller is not None:
             self.controller.release_all()
 
         if self.sim is not None:
             rgb = self.sim.reset(seed=seed)
             self._facing = self.sim.p1_facing
+            hud = self.hud.analyze(rgb)
         else:
             rgb = self._grab_frame()
             self._facing = self.cfg.input.default_facing
+            rgb, hud = self._wait_until_round_ready(rgb)
 
         self._last_rgb = rgb
-        self._prev_hud = self.hud.analyze(rgb)
+        self._prev_hud = hud
         obs = self.stacker.reset(rgb)
-        return obs, {"hud": self._prev_hud, "facing": self._facing}
+        telemetry = build_telemetry_vector(hud, self._last_action, self._facing)
+        return obs, {"hud": hud, "facing": self._facing, "telemetry": telemetry}
 
     def step(
         self, action: int | FightAction
@@ -118,10 +167,13 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
             if self.controller is not None:
                 self.controller.execute(act, facing=self._facing)
         else:
+            step_start = time.monotonic()
             if self.controller is not None:
                 self.controller.execute(act, facing=self._facing)
-            frame_delay = self.cfg.input.action_repeat_frames / max(1, self.cfg.capture.target_fps)
-            time.sleep(frame_delay)
+            step_budget = self.cfg.input.action_repeat_frames / max(1, self.cfg.capture.target_fps)
+            remaining = step_budget - (time.monotonic() - step_start)
+            if remaining > 0.0:
+                time.sleep(remaining)
             rgb = self._grab_frame()
 
         curr_hud = self.hud.analyze(rgb)
@@ -132,12 +184,15 @@ class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
 
         self._prev_hud = curr_hud
         self._last_rgb = rgb
+        self._last_action = int(act)
         obs = self.stacker.push(rgb)
+        telemetry = build_telemetry_vector(curr_hud, self._last_action, self._facing)
 
         info: dict[str, Any] = {
             "hud": curr_hud,
             "facing": self._facing,
             "action_name": act.name,
+            "telemetry": telemetry,
         }
         return obs, reward, terminated, truncated, info
 

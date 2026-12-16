@@ -6,6 +6,8 @@ import logging
 import time
 from pathlib import Path
 
+import httpx
+
 from gaimer.capture import create_capture
 from gaimer.config import GaimerConfig
 from gaimer.env import FightingGameEnv
@@ -13,6 +15,7 @@ from gaimer.input import create_input
 from gaimer.orchestrator.coach import OllamaTacticalCoach
 from gaimer.orchestrator.ollama_client import OllamaClient
 from gaimer.orchestrator.steam_launcher import MenuNavigator, launch_steam_game
+from gaimer.safety import SafetyGuard
 from gaimer.training.networks import load_checkpoint, resolve_device
 from gaimer.vision import MatchPhase
 
@@ -27,6 +30,8 @@ def run_live_agent(
     deterministic: bool = True,
 ) -> dict[str, int | float | str]:
     """Run a trained FighterActorCritic agent against the configured PC game."""
+    SafetyGuard().assert_safe()
+
     if launch_game and cfg.steam_app_id:
         launch_steam_game(cfg.steam_app_id)
         time.sleep(8.0)
@@ -60,7 +65,7 @@ def run_live_agent(
             if hud.match_phase == MatchPhase.MENU and cfg.ollama.enabled and frame is not None:
                 try:
                     navigator.step_menu(frame)
-                except Exception as exc:
+                except (httpx.HTTPError, ValueError) as exc:
                     logger.debug("Menu navigator step skipped: %s", exc)
                 time.sleep(0.6)
                 obs, info = env.reset()
@@ -71,7 +76,12 @@ def run_live_agent(
                 coach.request_async(hud=hud, win_rate=win_rate, rgb_frame=frame)
                 env.reward_calc.set_stance(coach.latest_advice.stance)
 
-            action, _, _ = model.act(obs, device=device, deterministic=deterministic)
+            action, _, _ = model.act(
+                obs,
+                device=device,
+                telemetry=info.get("telemetry"),
+                deterministic=deterministic,
+            )
             obs, _, terminated, truncated, info = env.step(action)
             steps_run += 1
 
