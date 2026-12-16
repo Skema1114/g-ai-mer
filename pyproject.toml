@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gaimer"
+version = "0.1.0"
+description = "Adaptive Vision + Reinforcement Learning + Ollama Coach AI framework for PC fighting games (Mortal Kombat 11 & beyond)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Rafael Martins" }]
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+    "click>=8.1",
+    "mss>=9.0",
+    "opencv-python-headless>=4.9",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.2",
+    "gymnasium>=0.29",
+]
+windows = [
+    "dxcam>=0.0.5",
+    "vgamepad>=0.1.0",
+    "pydirectinput>=1.0.4",
+    "pygetwindow>=0.0.9",
+]
+linux = [
+    "evdev>=1.7",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+gaimer = "gaimer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["gaimer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
