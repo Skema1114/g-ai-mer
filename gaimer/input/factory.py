@@ -19,7 +19,7 @@ def create_input(cfg: InputConfig) -> InputController:
                 from gaimer.input.vgamepad_backend import ViGEmGamepadController
 
                 return ViGEmGamepadController(default_hold_ms=cfg.default_hold_ms)
-            except Exception:
+            except (ImportError, RuntimeError, OSError):
                 backend = "win_keyboard"
         else:
             backend = "dry_run"

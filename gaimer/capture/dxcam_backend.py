@@ -10,6 +10,15 @@ import numpy as np
 from gaimer.capture.base import CaptureRegion, ScreenCapture
 
 
+def clamp_region(region: CaptureRegion, screen_width: int, screen_height: int) -> CaptureRegion:
+    """Clamp a CaptureRegion strictly within [0, screen_width] x [0, screen_height]."""
+    left = max(0, min(screen_width - 1, region.left))
+    top = max(0, min(screen_height - 1, region.top))
+    right = max(left + 1, min(screen_width, region.left + region.width))
+    bottom = max(top + 1, min(screen_height, region.top + region.height))
+    return CaptureRegion(left=left, top=top, width=right - left, height=bottom - top)
+
+
 def find_window_region(window_title: str) -> CaptureRegion | None:
     """Resolve client bounding box of a window matching `window_title` on Windows."""
     try:
@@ -21,7 +30,12 @@ def find_window_region(window_title: str) -> CaptureRegion | None:
     if not matches:
         return None
     win = matches[0]
-    return CaptureRegion(left=int(win.left), top=int(win.top), width=int(win.width), height=int(win.height))
+    return CaptureRegion(
+        left=int(win.left),
+        top=int(win.top),
+        width=int(win.width),
+        height=int(win.height),
+    )
 
 
 class DXCamCapture(ScreenCapture):
@@ -38,19 +52,26 @@ class DXCamCapture(ScreenCapture):
 
         import dxcam  # type: ignore[import-untyped]
 
-        self._region = region or (find_window_region(window_title) if window_title else None)
         self._camera = dxcam.create(output_idx=output_idx, output_color="RGB")
+        raw_region = region or (find_window_region(window_title) if window_title else None)
+        if raw_region is not None:
+            screen_w = int(getattr(self._camera, "width", raw_region.left + raw_region.width))
+            screen_h = int(getattr(self._camera, "height", raw_region.top + raw_region.height))
+            self._region: CaptureRegion | None = clamp_region(raw_region, screen_w, screen_h)
+        else:
+            self._region = None
         self._last_frame: np.ndarray | None = None
 
     def grab(self) -> np.ndarray:
         xyxy = self._region.as_xyxy() if self._region is not None else None
-        # dxcam.grab returns None if screen hasn't refreshed since last poll; retry briefly or return last
-        for _ in range(5):
+        # dxcam.grab returns None if screen hasn't refreshed since last poll; wait up to ~200ms initially
+        attempts = 10 if self._last_frame is not None else 40
+        for _ in range(attempts):
             frame = self._camera.grab(region=xyxy)
             if frame is not None:
                 self._last_frame = frame
                 return frame
-            time.sleep(0.002)
+            time.sleep(0.005)
         if self._last_frame is not None:
             return self._last_frame
         raise RuntimeError("DXCamCapture failed to acquire an initial frame.")

@@ -6,7 +6,12 @@ import time
 from abc import ABC, abstractmethod
 from typing import Self
 
-from gaimer.input.actions import FightAction, MacroStep, resolve_action_sequence
+from gaimer.input.actions import (
+    SUSTAINED_ACTIONS,
+    FightAction,
+    MacroStep,
+    resolve_action_sequence,
+)
 
 
 class InputController(ABC):
@@ -14,24 +19,50 @@ class InputController(ABC):
 
     def __init__(self, default_hold_ms: int | None = None) -> None:
         self._default_hold_ms = default_hold_ms
+        self._active_hold: tuple[str, ...] = ()
 
     def execute(self, action: FightAction | int, facing: str = "right") -> list[MacroStep]:
-        """Execute a semantic FightAction using the controller backend."""
-        steps = resolve_action_sequence(action, facing=facing, hold_ms=self._default_hold_ms)
+        """Execute a semantic FightAction using sustained holds or timed macro steps."""
+        act = FightAction(action)
+        steps = resolve_action_sequence(act, facing=facing, hold_ms=self._default_hold_ms)
         if not steps:
-            self.release_all()
+            self.set_held(())
             return []
+
+        if act in SUSTAINED_ACTIONS and len(steps) == 1:
+            self.set_held(steps[0].buttons)
+            return steps
+
+        self.set_held(())
         for step in steps:
             self.press_raw(step.buttons, step.duration_ms)
         return steps
 
-    @abstractmethod
+    def set_held(self, buttons: tuple[str, ...]) -> None:
+        """Hold `buttons` continuously across steps without flicker, releasing prior holds."""
+        normalized = tuple(dict.fromkeys(buttons))
+        if normalized == self._active_hold:
+            return
+        if self._active_hold:
+            self._set_buttons(self._active_hold, pressed=False)
+        if normalized:
+            self._set_buttons(normalized, pressed=True)
+        self._active_hold = normalized
+
     def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
         """Hold the given logical buttons simultaneously for `duration_ms`, then release."""
+        self.set_held(())
+        self._set_buttons(buttons, pressed=True)
+        self._sleep_ms(duration_ms)
+        self._set_buttons(buttons, pressed=False)
 
     @abstractmethod
+    def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
+        """Apply press/release state for the given logical buttons."""
+
     def release_all(self) -> None:
         """Release all held buttons immediately (safety reset)."""
+        self._active_hold = ()
 
     def close(self) -> None:
         """Clean up virtual device handles."""

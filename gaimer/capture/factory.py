@@ -16,13 +16,19 @@ def create_capture(cfg: CaptureConfig, region: CaptureRegion | None = None) -> S
     if backend in {"mock", "sim"}:
         return MockCapture(width=cfg.obs_width, height=cfg.obs_height)
 
+    output_idx = max(0, cfg.monitor_index - 1)
+
     if backend == "auto":
         if sys.platform == "win32":
             try:
                 from gaimer.capture.dxcam_backend import DXCamCapture
 
-                return DXCamCapture(window_title=cfg.window_title, region=region)
-            except Exception:
+                return DXCamCapture(
+                    window_title=cfg.window_title,
+                    region=region,
+                    output_idx=output_idx,
+                )
+            except (ImportError, RuntimeError, OSError):
                 backend = "mss"
         else:
             backend = "mss"
@@ -30,7 +36,11 @@ def create_capture(cfg: CaptureConfig, region: CaptureRegion | None = None) -> S
     if backend == "dxcam":
         from gaimer.capture.dxcam_backend import DXCamCapture
 
-        return DXCamCapture(window_title=cfg.window_title, region=region)
+        return DXCamCapture(
+            window_title=cfg.window_title,
+            region=region,
+            output_idx=output_idx,
+        )
 
     if backend == "mss":
         from gaimer.capture.mss_backend import MSSCapture

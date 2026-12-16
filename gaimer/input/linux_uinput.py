@@ -38,19 +38,19 @@ class LinuxUInputController(InputController):
         )
         self._held: set[int] = set()
 
-    def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
+    def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
         codes = [self._button_map[b] for b in buttons if b in self._button_map]
+        val = 1 if pressed else 0
         for code in codes:
-            self._ui.write(self._ecodes.EV_KEY, code, 1)
-            self._held.add(code)
-        self._ui.syn()
-        self._sleep_ms(duration_ms)
-        for code in codes:
-            self._ui.write(self._ecodes.EV_KEY, code, 0)
-            self._held.discard(code)
+            self._ui.write(self._ecodes.EV_KEY, code, val)
+            if pressed:
+                self._held.add(code)
+            else:
+                self._held.discard(code)
         self._ui.syn()
 
     def release_all(self) -> None:
+        super().release_all()
         if not self._held:
             return
         for code in list(self._held):

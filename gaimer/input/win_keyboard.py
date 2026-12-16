@@ -41,17 +41,19 @@ class WinKeyboardController(InputController):
         self._keymap = {**DEFAULT_MK11_KEYMAP, **(keymap or {})}
         self._held: set[str] = set()
 
-    def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
+    def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
         keys = [self._keymap[b] for b in buttons if b in self._keymap]
-        for key in keys:
-            self._pdi.keyDown(key)
-            self._held.add(key)
-        self._sleep_ms(duration_ms)
-        for key in reversed(keys):
-            self._pdi.keyUp(key)
-            self._held.discard(key)
+        if pressed:
+            for key in keys:
+                self._pdi.keyDown(key)
+                self._held.add(key)
+        else:
+            for key in reversed(keys):
+                self._pdi.keyUp(key)
+                self._held.discard(key)
 
     def release_all(self) -> None:
+        super().release_all()
         for key in list(self._held):
             self._pdi.keyUp(key)
         self._held.clear()

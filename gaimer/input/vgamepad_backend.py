@@ -34,7 +34,7 @@ class ViGEmGamepadController(InputController):
             "back_btn": vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK,
         }
 
-    def _apply_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
+    def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
         for btn in buttons:
             if btn == "block":
                 self._pad.right_trigger_float(1.0 if pressed else 0.0)
@@ -47,11 +47,7 @@ class ViGEmGamepadController(InputController):
                     self._pad.release_button(button=self._button_map[btn])
         self._pad.update()
 
-    def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
-        self._apply_buttons(buttons, pressed=True)
-        self._sleep_ms(duration_ms)
-        self._apply_buttons(buttons, pressed=False)
-
     def release_all(self) -> None:
+        super().release_all()
         self._pad.reset()
         self._pad.update()

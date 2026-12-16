@@ -14,6 +14,7 @@ class RecordedInputEvent:
     timestamp: float
     buttons: tuple[str, ...]
     duration_ms: int
+    kind: str = "press"  # press | hold | release
 
 
 class DryRunInputController(InputController):
@@ -30,12 +31,28 @@ class DryRunInputController(InputController):
         self.actions.append(act)
         return super().execute(act, facing=facing)
 
-    def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
+    def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
         self.history.append(
-            RecordedInputEvent(timestamp=time.monotonic(), buttons=buttons, duration_ms=duration_ms)
+            RecordedInputEvent(
+                timestamp=time.monotonic(),
+                buttons=buttons,
+                duration_ms=0,
+                kind="hold" if pressed else "release",
+            )
+        )
+
+    def press_raw(self, buttons: tuple[str, ...], duration_ms: int) -> None:
+        self.set_held(())
+        self.history.append(
+            RecordedInputEvent(
+                timestamp=time.monotonic(),
+                buttons=buttons,
+                duration_ms=duration_ms,
+                kind="press",
+            )
         )
         if self._sleep:
             self._sleep_ms(duration_ms)
 
     def release_all(self) -> None:
-        return None
+        super().release_all()

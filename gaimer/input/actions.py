@@ -29,6 +29,17 @@ class FightAction(IntEnum):
     FATAL_BLOW = 17
 
 
+SUSTAINED_ACTIONS: frozenset[FightAction] = frozenset(
+    {
+        FightAction.WALK_FORWARD,
+        FightAction.WALK_BACK,
+        FightAction.CROUCH,
+        FightAction.BLOCK_HIGH,
+        FightAction.BLOCK_LOW,
+    }
+)
+
+
 @dataclass(frozen=True)
 class MacroStep:
     """Single chord of logical controller buttons held for `duration_ms`."""

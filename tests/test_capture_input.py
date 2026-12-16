@@ -68,3 +68,20 @@ def test_dry_run_input_records_actions_and_steps() -> None:
         ("left", "bp"),
     ]
     assert all(ev.duration_ms == 40 for ev in ctrl.history)
+
+
+def test_dry_run_sustained_hold_avoids_flicker() -> None:
+    ctrl = DryRunInputController()
+    # Holding BLOCK_HIGH across two consecutive steps only triggers one press hold
+    ctrl.execute(FightAction.BLOCK_HIGH)
+    ctrl.execute(FightAction.BLOCK_HIGH)
+    assert len(ctrl.history) == 1
+    assert ctrl.history[0].kind == "hold"
+    assert ctrl.history[0].buttons == ("block",)
+
+    # Switching to WALK_FORWARD releases ("block",) then holds ("right",)
+    ctrl.execute(FightAction.WALK_FORWARD, facing="right")
+    assert [(ev.kind, ev.buttons) for ev in ctrl.history[1:]] == [
+        ("release", ("block",)),
+        ("hold", ("right",)),
+    ]
