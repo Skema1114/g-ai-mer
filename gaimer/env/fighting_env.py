@@ -1,0 +1,152 @@
+"""Unified Gymnasium-compatible fighting-game RL environment."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import numpy as np
+
+from gaimer.capture.base import ScreenCapture
+from gaimer.config import GaimerConfig
+from gaimer.env.frame_stack import FrameStacker
+from gaimer.env.reward import RewardCalculator
+from gaimer.input.actions import FightAction
+from gaimer.input.base import InputController
+from gaimer.profiles import GameProfile, load_profile
+from gaimer.sim.fighter_sim import FighterSim
+from gaimer.vision.hud import HudAnalyzer, HudState
+
+
+try:
+    import gymnasium as gym
+    from gymnasium import spaces
+
+    _HAS_GYM = True
+except ImportError:
+    gym = None  # type: ignore[assignment]
+    spaces = None  # type: ignore[assignment]
+    _HAS_GYM = False
+
+_BaseEnv = gym.Env if _HAS_GYM else object
+
+
+class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
+    """RL environment connecting ScreenCapture + HudAnalyzer + InputController (or FighterSim)."""
+
+    metadata = {"render_modes": ["rgb_array"]}
+
+    def __init__(
+        self,
+        cfg: GaimerConfig,
+        capture: ScreenCapture | None = None,
+        controller: InputController | None = None,
+        profile: GameProfile | None = None,
+        sim: FighterSim | None = None,
+    ) -> None:
+        if _HAS_GYM:
+            super().__init__()
+        self.cfg = cfg
+        self.sim = sim
+        self.profile = profile or (sim.profile if sim else load_profile(cfg.profile))
+        self.capture = capture
+        self.controller = controller
+        self.hud = HudAnalyzer(self.profile)
+        self.stacker = FrameStacker(
+            width=cfg.capture.obs_width,
+            height=cfg.capture.obs_height,
+            num_frames=cfg.capture.frame_stack,
+        )
+        self.reward_calc = RewardCalculator(cfg.reward)
+        self.num_actions = len(FightAction)
+        self.obs_shape = (
+            cfg.capture.frame_stack,
+            cfg.capture.obs_height,
+            cfg.capture.obs_width,
+        )
+
+        if _HAS_GYM:
+            self.action_space = spaces.Discrete(self.num_actions)
+            self.observation_space = spaces.Box(
+                low=0, high=255, shape=self.obs_shape, dtype=np.uint8
+            )
+
+        self._prev_hud: HudState | None = None
+        self._last_rgb: np.ndarray | None = None
+        self._facing: str = cfg.input.default_facing
+
+    def _grab_frame(self) -> np.ndarray:
+        if self.sim is not None:
+            return self.sim.render_rgb()
+        if self.capture is None:
+            raise RuntimeError("FightingGameEnv requires either `sim` or `capture`.")
+        return self.capture.grab()
+
+    def reset(
+        self,
+        *,
+        seed: int | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[np.ndarray, dict[str, Any]]:
+        self.hud.reset()
+        if self.controller is not None:
+            self.controller.release_all()
+
+        if self.sim is not None:
+            rgb = self.sim.reset(seed=seed)
+            self._facing = self.sim.p1_facing
+        else:
+            rgb = self._grab_frame()
+            self._facing = self.cfg.input.default_facing
+
+        self._last_rgb = rgb
+        self._prev_hud = self.hud.analyze(rgb)
+        obs = self.stacker.reset(rgb)
+        return obs, {"hud": self._prev_hud, "facing": self._facing}
+
+    def step(
+        self, action: int | FightAction
+    ) -> tuple[np.ndarray, float, bool, bool, dict[str, Any]]:
+        act = FightAction(int(action))
+        terminated = False
+        truncated = False
+
+        if self.sim is not None:
+            rgb, sim_done, sim_info = self.sim.step(act)
+            self._facing = str(sim_info["facing"])
+            truncated = bool(sim_info["timeout"])
+            terminated = sim_done and not truncated
+            if self.controller is not None:
+                self.controller.execute(act, facing=self._facing)
+        else:
+            if self.controller is not None:
+                self.controller.execute(act, facing=self._facing)
+            frame_delay = self.cfg.input.action_repeat_frames / max(1, self.cfg.capture.target_fps)
+            time.sleep(frame_delay)
+            rgb = self._grab_frame()
+
+        curr_hud = self.hud.analyze(rgb)
+        assert self._prev_hud is not None
+        reward = self.reward_calc.compute(self._prev_hud, curr_hud, act)
+        if self.sim is None and curr_hud.is_ko:
+            terminated = True
+
+        self._prev_hud = curr_hud
+        self._last_rgb = rgb
+        obs = self.stacker.push(rgb)
+
+        info: dict[str, Any] = {
+            "hud": curr_hud,
+            "facing": self._facing,
+            "action_name": act.name,
+        }
+        return obs, reward, terminated, truncated, info
+
+    def render(self) -> np.ndarray | None:
+        return self._last_rgb
+
+    def close(self) -> None:
+        if self.controller is not None:
+            self.controller.close()
+        if self.capture is not None:
+            self.capture.close()
