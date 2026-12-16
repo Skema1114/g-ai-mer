@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import time
+from dataclasses import dataclass
 
 from gaimer.input.actions import FightAction, MacroStep
 from gaimer.input.base import InputController

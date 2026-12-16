@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 import time
+from abc import ABC, abstractmethod
 from typing import Self
 
 from gaimer.input.actions import FightAction, MacroStep, resolve_action_sequence

@@ -6,10 +6,10 @@ from gaimer.input.dry_run import DryRunInputController
 from gaimer.input.factory import create_input
 
 __all__ = [
-    "FightAction",
-    "MacroStep",
-    "InputController",
     "DryRunInputController",
+    "FightAction",
+    "InputController",
+    "MacroStep",
     "create_input",
     "resolve_action_sequence",
 ]
