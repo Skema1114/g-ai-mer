@@ -22,10 +22,10 @@ class NormalizedROI:
             raise ValueError(f"Invalid NormalizedROI bounds: {self}")
 
     def to_pixels(self, width: int, height: int) -> tuple[int, int, int, int]:
-        px1 = max(0, min(width - 1, int(round(self.x1 * width))))
-        py1 = max(0, min(height - 1, int(round(self.y1 * height))))
-        px2 = max(px1 + 1, min(width, int(round(self.x2 * width))))
-        py2 = max(py1 + 1, min(height, int(round(self.y2 * height))))
+        px1 = max(0, min(width - 1, round(self.x1 * width)))
+        py1 = max(0, min(height - 1, round(self.y1 * height)))
+        px2 = max(px1 + 1, min(width, round(self.x2 * width)))
+        py2 = max(py1 + 1, min(height, round(self.y2 * height)))
         return (px1, py1, px2, py2)
 
     def crop(self, frame: np.ndarray) -> np.ndarray:

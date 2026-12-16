@@ -12,7 +12,7 @@ from gaimer.vision import HudAnalyzer, MatchPhase, render_calibration_overlay
 def _paint_roi(frame: np.ndarray, roi: NormalizedROI, fill_ratio: float, rgb: tuple[int, int, int]) -> None:
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = roi.to_pixels(w, h)
-    filled_w = max(0, int(round((x2 - x1) * fill_ratio)))
+    filled_w = max(0, round((x2 - x1) * fill_ratio))
     if filled_w > 0:
         frame[y1:y2, x1 : x1 + filled_w] = rgb
 

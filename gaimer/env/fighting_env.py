@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -16,7 +16,6 @@ from gaimer.input.base import InputController
 from gaimer.profiles import GameProfile, load_profile
 from gaimer.sim.fighter_sim import FighterSim
 from gaimer.vision.hud import HudAnalyzer, HudState
-
 
 try:
     import gymnasium as gym
@@ -34,7 +33,7 @@ _BaseEnv = gym.Env if _HAS_GYM else object
 class FightingGameEnv(_BaseEnv):  # type: ignore[misc]
     """RL environment connecting ScreenCapture + HudAnalyzer + InputController (or FighterSim)."""
 
-    metadata = {"render_modes": ["rgb_array"]}
+    metadata: ClassVar[dict[str, list[str]]] = {"render_modes": ["rgb_array"]}
 
     def __init__(
         self,

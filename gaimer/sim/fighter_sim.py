@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import random
+from dataclasses import dataclass
 
 import cv2
 import numpy as np
@@ -275,7 +275,7 @@ class FighterSim:
     def _draw_bar(self, frame: np.ndarray, roi, ratio: float, rgb: tuple[int, int, int]) -> None:
         x1, y1, x2, y2 = roi.to_pixels(self.width, self.height)
         frame[y1:y2, x1:x2] = (45, 45, 55)
-        filled_w = int(round((x2 - x1) * max(0.0, min(1.0, ratio))))
+        filled_w = round((x2 - x1) * max(0.0, min(1.0, ratio)))
         if filled_w > 0:
             frame[y1:y2, x1 : x1 + filled_w] = rgb
         cv2.rectangle(frame, (x1, y1), (x2, y2), (180, 180, 195), 1)
