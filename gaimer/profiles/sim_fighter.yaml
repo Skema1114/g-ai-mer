@@ -1,0 +1,36 @@
+name: sim_fighter
+display_name: "gAImer Fighter Sim"
+window_title: "gAImer Fighter Sim"
+steam_app_id: ""
+
+p1_health:
+  roi: [0.050, 0.060, 0.430, 0.115]
+  # Green-to-yellow-to-red health bar in synthetic sim
+  hsv_lower: [0, 110, 110]
+  hsv_upper: [85, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.4
+
+p2_health:
+  roi: [0.570, 0.060, 0.950, 0.115]
+  hsv_lower: [0, 110, 110]
+  hsv_upper: [85, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.4
+
+p1_meter:
+  roi: [0.050, 0.890, 0.300, 0.930]
+  hsv_lower: [90, 110, 120]
+  hsv_upper: [130, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.4
+
+p2_meter:
+  roi: [0.700, 0.890, 0.950, 0.930]
+  hsv_lower: [90, 110, 120]
+  hsv_upper: [130, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.4
+
+timer_roi: [0.460, 0.045, 0.540, 0.130]
+center_banner_roi: [0.250, 0.320, 0.750, 0.550]

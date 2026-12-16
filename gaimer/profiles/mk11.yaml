@@ -1,0 +1,40 @@
+name: mk11
+display_name: "Mortal Kombat 11"
+window_title: "Mortal Kombat 11"
+steam_app_id: "976310"
+
+# Normalized [0..1] HUD coordinates for standard 16:9 (720p / 1080p / 1440p).
+# Run `gaimer calibrate --profile mk11 --image <screenshot.png>` to verify on your monitor.
+p1_health:
+  roi: [0.068, 0.062, 0.438, 0.088]
+  # MK11 health bars are bright yellow/gold/orange-red depending on HP; cover H=0..38 + wrap-red
+  hsv_lower: [0, 90, 120]
+  hsv_upper: [42, 255, 255]
+  hsv_lower_alt: [165, 90, 120]
+  hsv_upper_alt: [179, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.35
+
+p2_health:
+  roi: [0.562, 0.062, 0.932, 0.088]
+  hsv_lower: [0, 90, 120]
+  hsv_upper: [42, 255, 255]
+  hsv_lower_alt: [165, 90, 120]
+  hsv_upper_alt: [179, 255, 255]
+  fill_mode: columns
+  column_threshold: 0.35
+
+p1_meter:
+  roi: [0.068, 0.905, 0.280, 0.935]
+  hsv_lower: [15, 70, 120]
+  hsv_upper: [115, 255, 255]
+  fill_mode: area
+
+p2_meter:
+  roi: [0.720, 0.905, 0.932, 0.935]
+  hsv_lower: [15, 70, 120]
+  hsv_upper: [115, 255, 255]
+  fill_mode: area
+
+timer_roi: [0.472, 0.045, 0.528, 0.115]
+center_banner_roi: [0.300, 0.320, 0.700, 0.520]
