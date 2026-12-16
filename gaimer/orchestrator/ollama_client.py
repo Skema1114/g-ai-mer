@@ -51,7 +51,7 @@ class OllamaClient:
                 resp.raise_for_status()
                 data = resp.json()
             return [str(m["name"]) for m in data.get("models", []) if "name" in m]
-        except Exception:
+        except (httpx.HTTPError, ValueError):
             return []
 
     def is_available(self) -> bool:
@@ -59,7 +59,7 @@ class OllamaClient:
             with self._client() as client:
                 resp = client.get("/api/tags")
                 return resp.status_code == 200
-        except Exception:
+        except httpx.HTTPError:
             return False
 
     def chat(

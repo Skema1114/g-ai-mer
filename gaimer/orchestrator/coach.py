@@ -7,6 +7,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
+import httpx
 import numpy as np
 
 from gaimer.config import OllamaConfig
@@ -109,7 +110,7 @@ class OllamaTacticalCoach:
                 stance = "balanced"
             reason = str(data.get("reason", "tactical adjustment"))
             advice = CoachAdvice(stance=stance, reason=reason, timestamp=time.monotonic())
-        except Exception as exc:
+        except (httpx.HTTPError, ValueError) as exc:
             advice = CoachAdvice(
                 stance=self.latest_advice.stance,
                 reason=f"coach fallback ({type(exc).__name__})",
