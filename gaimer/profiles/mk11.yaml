@@ -7,20 +7,16 @@ steam_app_id: "976310"
 # Run `gaimer calibrate --profile mk11 --image <screenshot.png>` to verify on your monitor.
 p1_health:
   roi: [0.068, 0.062, 0.438, 0.088]
-  # MK11 health bars are bright yellow/gold/orange-red depending on HP; cover H=0..38 + wrap-red
-  hsv_lower: [0, 90, 120]
-  hsv_upper: [42, 255, 255]
-  hsv_lower_alt: [165, 90, 120]
-  hsv_upper_alt: [179, 255, 255]
+  # MK11 active health bars are yellow/gold/amber; avoid red H=0..10 so lost-damage trail isn't counted
+  hsv_lower: [12, 95, 130]
+  hsv_upper: [44, 255, 255]
   fill_mode: columns
   column_threshold: 0.35
 
 p2_health:
   roi: [0.562, 0.062, 0.932, 0.088]
-  hsv_lower: [0, 90, 120]
-  hsv_upper: [42, 255, 255]
-  hsv_lower_alt: [165, 90, 120]
-  hsv_upper_alt: [179, 255, 255]
+  hsv_lower: [12, 95, 130]
+  hsv_upper: [44, 255, 255]
   fill_mode: columns
   column_threshold: 0.35
 

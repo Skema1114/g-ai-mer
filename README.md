@@ -80,13 +80,19 @@ gaimer sim-train --config configs/sim_dev.yaml --steps 2048 --init-ckpt checkpoi
 
 1. **Calibrar as barras de vida na sua resolução** (tire um print da luta ou capture com o jogo aberto):
    ```powershell
-   gaimer calibrate --profile mk11 --out mk11_check.png
+   gaimer calibrate --profile mk11 --out mk11_check.png --save-masks
    ```
-   Abra `mk11_check.png` e confira se as caixas verdes cobrem as barras de HP do P1 e P2 em `gaimer/profiles/mk11.yaml`.
+   Abra `mk11_check.png` e os arquivos em `calibration_masks/` para confirmar que as máscaras capturam apenas a barra amarela de HP em `gaimer/profiles/mk11.yaml`.
 
-2. **Treinar contra a CPU** (rode o MK11 em 720p/1080p Modo Janela ou Sem Bordas, Offline/Treino/Versus CPU):
+2. **(Recomendado) Gravar partidas suas para Behavioral Cloning:**
    ```powershell
-   gaimer train-rl --config configs/mk11_windows.yaml --steps 20000
+   gaimer record --config configs/mk11_windows.yaml --steps 3600
+   gaimer train-bc --config configs/mk11_windows.yaml --epochs 10
+   ```
+
+3. **Treinar contra a CPU** (rode o MK11 em 720p/1080p Modo Janela ou Sem Bordas, Offline/Treino/Versus CPU):
+   ```powershell
+   gaimer train-rl --config configs/mk11_windows.yaml --steps 20000 --init-ckpt checkpoints/mk11/bc_init.pt
    ```
 
 3. **Deixar a IA jogar usando o melhor checkpoint + Coach Ollama:**

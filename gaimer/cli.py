@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import sys
+import time
 from pathlib import Path
 
 import click
+import httpx
 import numpy as np
 from PIL import Image
 from rich.console import Console
@@ -15,11 +18,22 @@ from gaimer.capture import create_capture
 from gaimer.config import GaimerConfig, load_config
 from gaimer.env import FightingGameEnv
 from gaimer.input import DryRunInputController, FightAction, create_input
-from gaimer.orchestrator import CurriculumManager, OllamaClient, OllamaTacticalCoach
+from gaimer.orchestrator import (
+    CurriculumManager,
+    MenuNavigator,
+    OllamaClient,
+    OllamaTacticalCoach,
+)
 from gaimer.orchestrator.loop import run_live_agent
 from gaimer.profiles import load_profile
+from gaimer.safety import SafetyGuard
 from gaimer.sim import FighterSim
-from gaimer.vision import HudState, MatchPhase, render_calibration_overlay
+from gaimer.vision import (
+    HudState,
+    MatchPhase,
+    render_calibration_overlay,
+    save_calibration_masks,
+)
 
 console = Console()
 
@@ -36,7 +50,7 @@ def main() -> None:
 @main.command()
 @click.option("--config", "config_path", default=None, help="Path to YAML config file.")
 def doctor(config_path: str | None) -> None:
-    """Check environment readiness (OS, GPU/CUDA, capture, input, Ollama)."""
+    """Check environment readiness (OS, GPU/CUDA, capture, input, safety, Ollama)."""
     cfg = _load_or_default(config_path)
     table = Table(title="gAImer Environment Doctor")
     table.add_column("Component", style="cyan")
@@ -63,7 +77,17 @@ def doctor(config_path: str | None) -> None:
                 table.add_row(f"Windows ({pkg})", "MISSING", "pip install -e '.[windows]'")
     else:
         uinput_ok = Path("/dev/uinput").exists()
-        table.add_row("Linux /dev/uinput", "PRESENT" if uinput_ok else "N/A", "Optional virtual gamepad")
+        table.add_row(
+            "Linux /dev/uinput",
+            "PRESENT" if uinput_ok else "N/A",
+            "Optional virtual gamepad",
+        )
+
+    conflicts = SafetyGuard().find_conflicts()
+    if conflicts:
+        table.add_row("SafetyGuard", "BLOCKED", ", ".join(conflicts))
+    else:
+        table.add_row("SafetyGuard", "CLEAN", "No competitive online anti-cheats active")
 
     ollama = OllamaClient(base_url=cfg.ollama.base_url, timeout_sec=3.0)
     models = ollama.list_models()
@@ -89,7 +113,8 @@ def sim_demo(config_path: str, episodes: int) -> None:
 
     total_steps = 0
     for ep in range(1, episodes + 1):
-        obs, _ = env.reset(seed=ep)
+        obs, info = env.reset(seed=ep)
+        tel = info.get("telemetry")
         for step in range(200):
             dist = abs(sim.p1.x - sim.p2.x)
             if dist > 0.16:
@@ -98,9 +123,10 @@ def sim_demo(config_path: str, episodes: int) -> None:
                 act = FightAction.BLOCK_HIGH
             else:
                 act = FightAction.UPPERCUT if step % 3 == 0 else FightAction.BACK_PUNCH
-            next_obs, reward, terminated, truncated, _ = env.step(act)
-            recorder.add_step(obs, int(act), reward, terminated or truncated)
+            next_obs, reward, terminated, truncated, step_info = env.step(act)
+            recorder.add_step(obs, int(act), reward, terminated or truncated, telemetry=tel)
             obs = next_obs
+            tel = step_info.get("telemetry")
             total_steps += 1
             if terminated or truncated:
                 break
@@ -108,6 +134,24 @@ def sim_demo(config_path: str, episodes: int) -> None:
         console.print(f"Saved demo episode {ep} -> {saved}")
 
     console.print(f"[green]Recorded {total_steps} steps into {cfg.training.recordings_dir}[/green]")
+
+
+@main.command()
+@click.option("--config", "config_path", default="configs/mk11_windows.yaml")
+@click.option("--steps", default=1800, show_default=True, help="Max capture steps (~60s at 30Hz).")
+@click.option("--countdown", default=3, show_default=True, help="Seconds before recording starts.")
+def record(config_path: str, steps: int, countdown: int) -> None:
+    """Record live human gameplay (screen + keyboard) into `.npz` demos for train-bc."""
+    from gaimer.training import record_live_session
+
+    SafetyGuard().assert_safe()
+    cfg = load_config(config_path)
+    console.print(f"Focus the game window! Recording starts in {countdown}s (Ctrl+C to stop)...")
+    time.sleep(max(0, countdown))
+
+    with create_capture(cfg.capture) as capture:
+        files = record_live_session(cfg=cfg, capture=capture, max_steps=steps)
+    console.print(f"[green]Saved {len(files)} episode(s) in {cfg.training.recordings_dir}[/green]")
 
 
 @main.command("sim-train")
@@ -176,11 +220,40 @@ def train_rl(config_path: str, steps: int, init_ckpt: str | None) -> None:
     """Train PPO directly against the configured live PC game (e.g. MK11)."""
     from gaimer.training import PPOTrainer
 
+    SafetyGuard().assert_safe()
     cfg = load_config(config_path)
+    capture = create_capture(cfg.capture)
+    controller = create_input(cfg.input)
+
+    ollama_client = OllamaClient(base_url=cfg.ollama.base_url, timeout_sec=cfg.ollama.timeout_sec)
+    navigator = MenuNavigator(
+        client=ollama_client,
+        vision_model=cfg.ollama.vision_model,
+        controller=controller,
+    )
+    last_nav_time = [0.0]
+
+    def _on_non_fighting(frame: np.ndarray, hud: HudState) -> None:
+        now = time.monotonic()
+        if now - last_nav_time[0] < 1.2:
+            return
+        last_nav_time[0] = now
+        if cfg.ollama.enabled and hud.match_phase == MatchPhase.MENU:
+            try:
+                navigator.step_menu(frame)
+                return
+            except (httpx.HTTPError, ValueError) as exc:
+                logging.getLogger(__name__).debug("MenuNavigator skipped: %s", exc)
+        # Fallback: tap confirm (fk / A button) to advance post-match / rematch menus
+        if hud.match_phase in {MatchPhase.MENU, MatchPhase.ROUND_OVER}:
+            controller.press_raw(("fk",), duration_ms=80)
+
     env = FightingGameEnv(
         cfg=cfg,
-        capture=create_capture(cfg.capture),
-        controller=create_input(cfg.input),
+        capture=capture,
+        controller=controller,
+        wait_for_ready_timeout_sec=18.0,
+        on_reset_non_fighting=_on_non_fighting,
     )
     trainer = PPOTrainer(env=env, cfg=cfg.training, init_checkpoint=init_ckpt)
     try:
@@ -211,8 +284,14 @@ def play(config_path: str, ckpt: str, steps: int, launch: bool) -> None:
 @click.option("--profile", "profile_name", default="mk11", show_default=True)
 @click.option("--image", "image_path", default=None, help="Optional PNG/JPG screenshot to inspect.")
 @click.option("--out", "out_path", default="calibration_overlay.png", show_default=True)
-def calibrate(profile_name: str, image_path: str | None, out_path: str) -> None:
-    """Render HUD ROI bounding boxes onto a screenshot or live capture."""
+@click.option("--save-masks", is_flag=True, help="Export individual ROI + binary HSV mask PNGs.")
+def calibrate(
+    profile_name: str,
+    image_path: str | None,
+    out_path: str,
+    save_masks: bool,
+) -> None:
+    """Render HUD ROI bounding boxes (and optional HSV masks) onto a screenshot or capture."""
     profile = load_profile(profile_name)
     if image_path:
         rgb = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.uint8)
@@ -226,6 +305,11 @@ def calibrate(profile_name: str, image_path: str | None, out_path: str) -> None:
     overlay = render_calibration_overlay(rgb, profile)
     Image.fromarray(overlay, mode="RGB").save(out_path)
     console.print(f"[green]Saved calibration overlay -> {out_path}[/green]")
+
+    if save_masks:
+        mask_dir = Path(out_path).parent / "calibration_masks"
+        masks = save_calibration_masks(rgb, profile, mask_dir)
+        console.print(f"[green]Saved {len(masks)} HSV mask(s) -> {mask_dir}[/green]")
 
 
 @main.command("coach-check")

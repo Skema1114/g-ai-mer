@@ -1,12 +1,15 @@
-"""Visual ROI calibration overlay helper for tuning game profiles."""
+"""Visual ROI calibration overlay and HSV mask inspection helpers."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import cv2
 import numpy as np
+from PIL import Image
 
-from gaimer.profiles.schema import GameProfile, NormalizedROI
-from gaimer.vision.hud import HudAnalyzer
+from gaimer.profiles.schema import BarSpec, GameProfile, NormalizedROI
+from gaimer.vision.hud import HudAnalyzer, compute_bar_mask
 
 
 def _draw_roi(
@@ -44,6 +47,42 @@ def render_calibration_overlay(rgb_frame: np.ndarray, profile: GameProfile) -> n
     if profile.timer_roi:
         _draw_roi(canvas, profile.timer_roi, "TIMER", (255, 255, 255))
     if profile.center_banner_roi:
-        _draw_roi(canvas, profile.center_banner_roi, f"PHASE: {state.match_phase.value}", (0, 200, 255))
+        _draw_roi(
+            canvas,
+            profile.center_banner_roi,
+            f"PHASE: {state.match_phase.value}",
+            (0, 200, 255),
+        )
 
     return cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+
+
+def save_calibration_masks(
+    rgb_frame: np.ndarray,
+    profile: GameProfile,
+    out_dir: str | Path,
+) -> list[Path]:
+    """Save stacked RGB-patch + HSV-mask inspection PNGs for every bar in `profile`."""
+    target = Path(out_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    specs: list[tuple[str, BarSpec]] = [
+        ("p1_health", profile.p1_health),
+        ("p2_health", profile.p2_health),
+    ]
+    if profile.p1_meter:
+        specs.append(("p1_meter", profile.p1_meter))
+    if profile.p2_meter:
+        specs.append(("p2_meter", profile.p2_meter))
+
+    saved: list[Path] = []
+    for name, spec in specs:
+        patch = spec.roi.crop(rgb_frame)
+        mask = compute_bar_mask(rgb_frame, spec)
+        if patch.size == 0 or mask.size == 0:
+            continue
+        mask_rgb = np.repeat(mask[:, :, None], 3, axis=2)
+        stacked = np.vstack([patch, mask_rgb])
+        out_path = target / f"{name}_mask.png"
+        Image.fromarray(stacked, mode="RGB").save(out_path)
+        saved.append(out_path)
+    return saved

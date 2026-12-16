@@ -2,6 +2,7 @@
 
 from gaimer.training.bc import BCResult, train_behavioral_cloning
 from gaimer.training.dataset import DemoDataset
+from gaimer.training.live_recorder import buttons_to_action, record_live_session
 from gaimer.training.networks import (
     FighterActorCritic,
     load_checkpoint,
@@ -18,7 +19,9 @@ __all__ = [
     "FighterActorCritic",
     "PPOMetrics",
     "PPOTrainer",
+    "buttons_to_action",
     "load_checkpoint",
+    "record_live_session",
     "resolve_device",
     "save_checkpoint",
     "train_behavioral_cloning",

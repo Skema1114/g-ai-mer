@@ -37,11 +37,11 @@ class HudState:
         return self.p1_hp <= 0.01 or self.p2_hp <= 0.01
 
 
-def measure_bar_ratio(rgb_frame: np.ndarray, spec: BarSpec) -> float:
-    """Measure fill ratio [0.0, 1.0] of a colored HUD bar inside an RGB frame."""
+def compute_bar_mask(rgb_frame: np.ndarray, spec: BarSpec) -> np.ndarray:
+    """Compute binary uint8 HSV mask for a HUD bar ROI."""
     patch = spec.roi.crop(rgb_frame)
     if patch.size == 0:
-        return 0.0
+        return np.zeros((0, 0), dtype=np.uint8)
 
     hsv = cv2.cvtColor(patch, cv2.COLOR_RGB2HSV)
     lower = np.array(spec.hsv_lower, dtype=np.uint8)
@@ -52,6 +52,14 @@ def measure_bar_ratio(rgb_frame: np.ndarray, spec: BarSpec) -> float:
         lower_alt = np.array(spec.hsv_lower_alt, dtype=np.uint8)
         upper_alt = np.array(spec.hsv_upper_alt, dtype=np.uint8)
         mask = cv2.bitwise_or(mask, cv2.inRange(hsv, lower_alt, upper_alt))
+    return mask
+
+
+def measure_bar_ratio(rgb_frame: np.ndarray, spec: BarSpec) -> float:
+    """Measure fill ratio [0.0, 1.0] of a colored HUD bar inside an RGB frame."""
+    mask = compute_bar_mask(rgb_frame, spec)
+    if mask.size == 0:
+        return 0.0
 
     if spec.fill_mode == "area":
         return float(np.count_nonzero(mask)) / float(mask.size)
