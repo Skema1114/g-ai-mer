@@ -118,10 +118,10 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Espaçamento Dinâmico (`_apply_distance_bias`):**
-  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames para punir), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `OVERHEAD_STRIKE` (`B+2` raro de surpresa).
-  - Médio alcance (`0.21..0.34`): pressão de `LOW_MIXUP`, `COMBO_112`, `DASH_FORWARD`, `COMBO_F34` moderado e bloqueio adaptativo.
-  - Longo alcance (`>0.34`): fechamento com `DASH_FORWARD`, `JUMPKICK_COMBO` (`>0.39` para punir *Ice Ball* sem cair em anti-aéreos de perto) e `HELLPORT_AMP_COMBO` (`>0.45`).
-  - `FATAL_BLOW` (`LT+RT`) habilitado apenas quando `P1_HP <= 31%` em alcance útil (`<=0.42`).
+  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames para punir), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `THROW` em quebra de guarda e `OVERHEAD_STRIKE` (`B+2` raro de surpresa).
+  - Médio alcance (`0.21..0.34`): pressão com `LOW_MIXUP` (`F+4`), `COMBO_112`, `UPPERCUT`, `JUMP_FORWARD` sobre rasteiras e bloqueio adaptativo.
+  - Longo alcance (`>0.34`): aproximação aérea via `JUMP_FORWARD` (evita *Slide* e *Ice Ball* no chão), `JUMPKICK_COMBO` (`>0.46`) e `HELLPORT_AMP_COMBO` (`>0.52`).
+  - `FATAL_BLOW` (`LT+RT`) restrito a hit-confirm / contra-ataque quando `P1_HP <= 31%` e `dist <= 0.34`.
 - **Bloqueio Adaptativo & Hit-Confirm:**
   - Alterna dinamicamente entre `BLOCK_HIGH` (defende Overheads `F+2` / `B+3,2` e highs/mids) e `BLOCK_LOW` (defende Slides/Lows), sustentando a guarda em strings rápidas antes de responder com `1,1,2` / `LOW_MIXUP`.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
