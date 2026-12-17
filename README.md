@@ -117,13 +117,13 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
 - **Aprendizado Contínuo com Anti-Colapso de Entropia:**
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
-- **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Sinergia `7f` + Mixup Anti-CPU (`Very Hard`):**
-  - Experimentos comparativos (Ciclos #21–#27) consolidaram a base campeã do Ciclo #23 (`11–8 / 58%` de vitórias, recorde PPO `+32,80`) com os 3 refinamentos validados:
-  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, `+2,1` base e `+2,9` em punição/confirm)**, **`LOW_MIXUP` (`F+4,2,3`, `+2,2`)**, **`FRONT_KICK` (`+0,5`)**, **`BACK_KICK` (`+0,4`)**, **`OVERHEAD_STRIKE` (`B+2` raro `+0,1` — arma surpresa de `+281,2%`)** e `SWEEP` raro.
-  - Médio alcance (`0.21..0.34`): **`LOW_MIXUP` (`+2,1..+2,3`)**, **`COMBO_112` (`+1,4`)**, **`BACK_KICK` (`+0,9`)**, **`FRONT_KICK` (`+0,4`)** e **`OVERHEAD_STRIKE` raro (`+0,1`)** (`WALK_FORWARD`, `DASH_FORWARD`, `COMBO_F34` e `COMBO_B14` suprimidos no neutro).
-  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+2,0`)**, **`JUMP_FORWARD` (`>0.40`, `+0,4`)**, **`HELLPORT_AMP_COMBO` (`>0.56`, dosado `-0,4`)** e **`SPEAR_COMBO` (`>0.44`, `#1 EMA` no Ciclo #26)**.
-  - Defesa ativa: **`BLOCK_HIGH > BLOCK_LOW` sob teto `< +0,8`** (sem empilhar guarda) com **`block_commit_steps = 2` sempre** (bloqueio de 1 step falhou no Ciclo #26) e trava anti-tartaruga `block_streak >= 2`.
-  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`COMBO_212`**, **`LOW_MIXUP`**, **`OVERHEAD_STRIKE`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`SPEAR_AMP_COMBO` removido do pós-hit).
+- **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Matchup Anti-CPU (`Very Hard` Sub-Zero):**
+  - Experimentos comparativos (Ciclos #21–#28) uniram a base campeã do Ciclo #23 (`11–8 / 58%` wins, `+32,80`) à leitura de *frame data* contra Sub-Zero:
+  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, `24–28%` de acerto e `+45,8%` líquido)**, **`THROW` (`LB` indefensável contra guarda 86%, `+23–27%` hits)**, **`LOW_MIXUP` dosado (`+1,5`)** e **`OVERHEAD_STRIKE` raro (`B+2`, `+0,2`)**.
+  - Médio alcance (`0.21..0.34`): **`COMBO_112` (`+1,6`)**, **`LOW_MIXUP` dosado (`+1,2/+1,4`, evitando punições `-14` por saturação >300x)**, **`BACK_KICK` leve (`+0,2`)** e **`OVERHEAD_STRIKE` surpresa (`+0,2`)** (`UPPERCUT`, `COMBO_F34` e `COMBO_B14` suprimidos).
+  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+2,0`)**, **`JUMP_FORWARD` (`>0.40`, `+0,4`)**, **`HELLPORT_AMP_COMBO` (`>0.56`, dosado `-0,4`, `+7,8%` no #27)** e **`SPEAR_COMBO` (`>0.44`, `+18,2%` no #27)**.
+  - Defesa inteligente por distância (**Ciclo #28**): **`BLOCK_HIGH` prioritário no curto/médio (`<=0.38`)** para barrar o *Overhead* `F+2` de `30,4%` do Sub-Zero, trocando para **`BLOCK_LOW` somente acima de `0.38`** (Slide) ou quando a guarda alta é aberta, sempre com **`block_commit_steps = 2`** e trava anti-tartaruga `block_streak >= 2`.
+  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`COMBO_212` (`44,4%` no #27)**, **`LOW_MIXUP`**, **`OVERHEAD_STRIKE`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`SPEAR_AMP_COMBO` removido do pós-hit).
   - Memória `recent_attacks(maxlen=8)` e `recent_punished(maxlen=3)` mantém a entropia alta (`~1.5–2.3`) para impedir *Bloqueio Perfeito* da CPU.
 - **Guarda Dinâmica Balanceada (`BLOCK_HIGH` / `BLOCK_LOW`):**
   - Viés equalizado (`+0.3` / `+0.3`) com `preferred_block` inicial em `BLOCK_HIGH` e alternância automática para `BLOCK_LOW` por 2 passos contínuos ao sofrer ataques baixos (*Slide*) antes de contra-atacar.
