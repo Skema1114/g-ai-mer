@@ -1,4 +1,4 @@
-"""Reward shaping from HUD telemetry and optional tactical coach stance."""
+"""Reward shaping from HUD telemetry, post-block punish windows, and tactical coach stance."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ VALID_STANCES: frozenset[str] = frozenset(
 
 
 class RewardCalculator:
-    """Computes dense + terminal RL rewards from consecutive `HudState` snapshots."""
+    """Computes dense + terminal RL rewards with occlusion filtering and punish shaping."""
 
     def __init__(self, cfg: RewardConfig) -> None:
         self.cfg = cfg
@@ -82,6 +82,8 @@ class RewardCalculator:
         self._repeat_streak: int = 0
         self._combo_hits: int = 0
         self._episode_steps: int = 0
+        self._post_block_window: int = 0
+        self._block_streak: int = 0
 
     def reset(self) -> None:
         """Reset per-episode tracking state."""
@@ -90,6 +92,8 @@ class RewardCalculator:
         self._repeat_streak = 0
         self._combo_hits = 0
         self._episode_steps = 0
+        self._post_block_window = 0
+        self._block_streak = 0
 
     def set_stance(self, stance: str) -> None:
         if stance in VALID_STANCES:
@@ -108,8 +112,16 @@ class RewardCalculator:
             or prev_hud.match_phase in {MatchPhase.MENU, MatchPhase.UNKNOWN}
             or (curr_hud.p1_hp <= 0.01 and curr_hud.p2_hp <= 0.01)
         )
-        damage_dealt = 0.0 if hud_vanished else max(0.0, prev_hud.p2_hp - curr_hud.p2_hp)
-        damage_taken = 0.0 if hud_vanished else max(0.0, prev_hud.p1_hp - curr_hud.p1_hp)
+        raw_dealt = 0.0 if hud_vanished else max(0.0, prev_hud.p2_hp - curr_hud.p2_hp)
+        raw_taken = 0.0 if hud_vanished else max(0.0, prev_hud.p1_hp - curr_hud.p1_hp)
+
+        # Reject impossible single-step >45% non-KO HUD occlusions
+        damage_dealt = (
+            0.0 if (raw_dealt > 0.45 and curr_hud.p2_hp > 0.03) else raw_dealt
+        )
+        damage_taken = (
+            0.0 if (raw_taken > 0.45 and curr_hud.p1_hp > 0.03) else raw_taken
+        )
 
         dealt_mult = (
             1.35
@@ -130,6 +142,11 @@ class RewardCalculator:
             self._repeat_streak = 1
         self._last_action = action
 
+        if action in {FightAction.BLOCK_HIGH, FightAction.BLOCK_LOW}:
+            self._block_streak += 1
+        else:
+            self._block_streak = 0
+
         if damage_dealt > 0.0:
             self._passive_streak = 0
             self._combo_hits += 1
@@ -137,12 +154,19 @@ class RewardCalculator:
                 combo_scale = min(4, self._combo_hits)
                 string_boost = 1.5 if action in COMBO_STRING_ACTIONS else 1.0
                 reward += self.cfg.combo_hit_bonus * combo_scale * string_boost
+            # Bonus for punishing right after holding guard against opponent pressure
+            if self._post_block_window > 0 and damage_dealt >= 0.01:
+                reward += 0.35
+                self._post_block_window = 0
         else:
             self._combo_hits = 0
             if action in OFFENSIVE_ACTIONS:
                 self._passive_streak = 0
             elif action in PASSIVE_ACTIONS:
                 self._passive_streak += 1
+
+        if self._post_block_window > 0:
+            self._post_block_window -= 1
 
         if action in OFFENSIVE_ACTIONS and self.cfg.attack_attempt_bonus > 0.0 and self._repeat_streak <= 2:
             atk_mult = 1.4 if self.stance in {"aggressive", "rushdown", "finish_him"} else 1.0
@@ -160,9 +184,13 @@ class RewardCalculator:
         if self._passive_streak > 4 and self.cfg.stall_penalty > 0.0:
             reward -= self.cfg.stall_penalty
 
-        # Reward active defense when taking chip damage instead of full hit
-        if action in {FightAction.BLOCK_HIGH, FightAction.BLOCK_LOW} and 0.0 < damage_taken < 0.03:
-            reward += self.cfg.block_success_bonus
+        # Reward active defense when blocking chip without passive turtling
+        if action in {FightAction.BLOCK_HIGH, FightAction.BLOCK_LOW} and damage_taken < 0.03:
+            if 0.0 < damage_taken:
+                reward += self.cfg.block_success_bonus
+                self._post_block_window = 3
+            elif self._block_streak <= 2:
+                self._post_block_window = max(self._post_block_window, 2)
 
         if self.stance == "zoner" and action in {FightAction.SPECIAL_PROJECTILE, FightAction.SPEAR_COMBO} and damage_dealt > 0:
             reward += 0.3

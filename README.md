@@ -25,6 +25,19 @@ Jogos de luta rodam a 60 FPS (~16,6 ms por frame), então um LLM/VLM não conseg
 
 ---
 
+## Stack Tecnológica
+
+| Camada | Tecnologias & Bibliotecas | Papel no Sistema |
+|---|---|---|
+| **Captura de Tela** | `dxcam` (DXGI Desktop Duplication no Windows 11), `mss` (Linux/fallback), `pygetwindow` | Captura RGB de baixa latência (`30 FPS`), detecção de janela e clamp multi-monitor |
+| **Visão & HUD** | `opencv-python-headless` (`cv2`), `numpy`, `Pillow`, perfis YAML (`mk11.yaml`, `sim_fighter.yaml`) | Leitura de HP/Meter via máscaras HSV, fase da luta (`MatchPhase`), distância e `facing` |
+| **RL & Rede Neural** | `PyTorch` (CUDA), `Gymnasium`, `FighterActorCritic` (CNN + MLP de telemetria), **BC + PPO + GAE** | Política visual + telemetria em `160x90x4` com treino offline (BC) e online (PPO) |
+| **Coach & Menu VLM** | **Ollama** local (`huihui_ai/qwen3.5-abliterated:9b` / `qwen2.5vl:7b` + fallback `qwen2.5:7b`), `httpx` | Escolha assíncrona de postura tática JSON (`rushdown`, `mixup_throw`, `finish_him`, etc.) e navegação de menus |
+| **Entrada / Atuação** | `vgamepad` (**ViGEmBus** Xbox 360 virtual), `pydirectinput`, `evdev` (`/dev/uinput` Linux), `ctypes` (XInput) | Execução de macros direcionais relativos ao `facing` e gravação humana para BC |
+| **Simulador, CLI & QA** | `FighterSim` 2D, `click`, `rich`, `pyyaml`, `pytest` (`39/39` testes), `ruff` | Validação rápida sem o jogo aberto, telemetria JSONL e painel HTML offline |
+
+---
+
 ## Instalação
 
 ### 1. Ambiente de Desenvolvimento (Ubuntu Linux — GTX 1650)
@@ -98,7 +111,7 @@ gaimer sim-train --config configs/sim_dev.yaml --steps 2048 --init-ckpt checkpoi
    gaimer train-rl --config configs/mk11_windows.yaml --steps 20000 --init-ckpt checkpoints/mk11/bc_init.pt
    ```
 
-3. **Deixar a IA jogar e aprender ao vivo (Ciclo Contínuo / Treino Noturno Infinito):**
+4. **Deixar a IA jogar e aprender ao vivo (Ciclo Contínuo / Treino Noturno Infinito):**
    ```powershell
    # Sessão padrão (3000 steps) ou dupla-clique em play.bat:
    gaimer play --config configs/mk11_windows.yaml --ckpt checkpoints/mk11/best.pt --steps 3000 --online-learn --stochastic
@@ -129,12 +142,27 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - Padrão reativo em `BLOCK_HIGH` no curto/médio alcance (`<=0.38`) contra o *Overhead* (`F+2`) de `30,4%` do Sub-Zero, alternando automaticamente para `BLOCK_LOW` acima de `0.38` (*Ice Slide*) ou quando a guarda alta é aberta por 2 passos contínuos antes do contra-ataque de `7f`.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
   - Se o jogo entrar em tela de Pause, Lista de Golpes ou pós-luta (`MatchPhase.MENU`), combina o modelo de visão (`start`/`bk`/`fk`) com um ciclo determinístico (`Start` -> `bk` Bolinha/B -> `Esc` -> `fk` A/X) até retornar ao combate.
-- **Telemetria, Estudo do Oponente e Registro de Flawless com Horário:**
-  - `logs/session_latest.jsonl` & `logs/history/`: histórico passo a passo de distância, HP, ações e dano líquido.
+- **Telemetria, Estudo do Oponente e Registro de Flawless:**
+  - `logs/session_latest.jsonl` & `logs/history/`: histórico passo a passo de distância, HP, ações e dano líquido (`36` sessões, `81.759` steps).
   - `logs/opponent_study.json`: taxa de bloqueio/acerto da CPU, golpes mais eficientes e golpes mais punidos.
   - `logs/coach_thoughts.jsonl`: raciocínio estruturado de cada leitura tática do Coach Ollama (`huihui_ai/qwen3.5-abliterated:9b`).
-  - `logs/flawless_history.jsonl`: registra com carimbo exato de data/hora (`YYYY-MM-DD HH:MM:SS`) cada vitória/barra limpa **Flawless** alcançada tanto em rounds oficiais quanto em barras cheias no Modo Treino.
-  - [training_history.html](training_history.html): painel visual interativo (offline) consolidando todas as 36 sessões (`81.759` steps da IA + `7.320` steps humanos), quantidade de golpes, maiores taxas de acerto, maiores danos, maiores vazamentos e gráfico de evolução completa.
+  - `logs/flawless_history.jsonl`: criado automaticamente com carimbo exato (`YYYY-MM-DD HH:MM:SS`) ao registrar uma vitória **Flawless** limpa (`0` registradas nos Ciclos #1–#32; melhor marca até aqui: `P1=100% vs P2=0%` com `1%` sofrido no Ciclo #25 Round #6).
+  - [docs/pro_player_study.md](docs/pro_player_study.md): caderno completo dos Ciclos #1–#32 + auditoria técnica de percepção.
+  - [training_history.html](training_history.html): painel visual interativo tema **MK11** (offline) consolidando todas as 36 sessões (`81.759` steps da IA + `7.320` steps humanos), auditoria de percepção, melhores/piores golpes e gráfico de evolução completa.
+
+---
+
+## Auditoria de Percepção da IA (Pós-Ciclo #32)
+
+O cruzamento dos **39 testes unitários** com os **81.759 steps reais** em `logs/history/` revelou **7 gargalos de percepção** que limitam o teto atual da IA (detalhes completos em [docs/pro_player_study.md](docs/pro_player_study.md#auditoria-t%C3%A9cnica-de-percep%C3%A7%C3%A3o-da-ia-p%C3%B3s-ciclo-32--81759-steps--39-testes)):
+
+1. **Instabilidade de `facing` & fallback de distância:** `6.431` trocas de lado (1 a cada `12,7` steps, com `805` ping-pongs em 2 steps) e `11,6%` (`9.489` steps; `18,3%` na Sessão #36) travados no fallback `dist = 0.28` porque o crop `y=0.42..0.72` perde saltos e a máscara amarela + `np.diff(gray)` sem subtração de fundo sofre com fogo/cordas do cenário.
+2. **Oclusões de HP sem filtro no `RewardCalculator`:** `936` quedas >25% no P1 (`820` reversões >+25% no step seguinte) e `963` no P2 (`824` reversões) em `FIGHTING`; o filtro `<= 0.45` de `loop.py` não protege o `RewardCalculator` nem impede que `_last_stable_fight_hud` / `prev_hp` sejam sobrescritos pelo frame ocluído.
+3. **Leitura binária do Meter Ofensivo e ausência do Meter Defensivo:** `97,4%` das leituras de `p1_mtr` caíram em `0.51` ou `0.02`, e `mk11.yaml` não possui ROI para a barra horizontal **Defensiva** (escudo) exigida por `ROLL_ESCAPE`.
+4. **`MatchPhase.UNKNOWN` excessivo (`9,5%`):** `7.780` steps em `unknown` zeram `damage_dealt`/`damage_taken` no `RewardCalculator` durante *Krushing Blows*, arremessos e banners.
+5. **Rede Neural cega para distância/cor/defesa:** `FrameStacker` usa cinza `160x90` com `dt` variável (`66ms` a `580ms`) e `TELEMETRY_DIM=6` não recebe `est_dist` nem meter defensivo.
+6. **Contaminação do PPO em bloqueios forçados:** `block_commit_steps > 0` grava `log_prob = -1.0` e `value = 0.0` artificiais no `_RolloutBuffer`, além de mismatch entre logits mascarados/enviesados na coleta e logits puros no `evaluate_actions()`.
+7. **Alucinações residuais do Coach VLM & lacuna de testes:** `3/52` pensamentos em `coach_thoughts.jsonl` citaram `"0% HP"` com lutadores vivos e os `39` testes atuais cobrem apenas barras sintéticas limpas sem oclusão nem ruído de cenário.
 
 > **Nota:** Utilize exclusivamente em modos **offline / treino / vs CPU** para aprendizado e experimentação.
 

@@ -31,6 +31,13 @@ class DryRunInputController(InputController):
         self.actions.append(act)
         return super().execute(act, facing=facing)
 
+    def execute_async(self, action: FightAction | int, facing: str = "right") -> list[MacroStep]:
+        act = FightAction(action)
+        self.actions.append(act)
+        if not self._sleep:
+            return super().execute(act, facing=facing)
+        return super().execute_async(act, facing=facing)
+
     def _set_buttons(self, buttons: tuple[str, ...], pressed: bool) -> None:
         self.history.append(
             RecordedInputEvent(

@@ -27,9 +27,9 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 ### Problemas Técnicos Descobertos e Resolvidos neste Ciclo
 1. **Inversão falsa de lado (`facing`) por velas no chão da arena Dragon Grotto:**
    - O recorte `y=0.36..0.84` captava velas amarelas do fundo (`left=569 px`), invertendo `facing` a cada ~10s e fazendo `COMBO_B14` / `LOW_MIXUP` saírem ao contrário.
-   - **Correção em [hud.py](file:///C:/projetos/g-ai-mer/gaimer/vision/hud.py):** recorte restrito à zona dos lutadores (`y=0.42..0.70`, zero velas no teste real!) com razão mínima `1.8x`.
+   - **Correção em [hud.py](../gaimer/vision/hud.py):** recorte restrito à zona dos lutadores (`y=0.42..0.70`, zero velas no teste real!) com razão mínima `1.8x`.
 2. **Alucinação do Coach de Visão + Mapa de Pensamentos:**
-   - Ollama chegou a ler `"P2 at 0.00 HP"` com P2 em `100%`. Prompt atualizado para percentuais inteiros (`P1_HP=68%, P2_HP=100%`) em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e todos os pensamentos registrados em `logs/coach_thoughts.jsonl`.
+   - Ollama chegou a ler `"P2 at 0.00 HP"` com P2 em `100%`. Prompt atualizado para percentuais inteiros (`P1_HP=68%, P2_HP=100%`) em [coach.py](../gaimer/orchestrator/coach.py) e todos os pensamentos registrados em `logs/coach_thoughts.jsonl`.
 3. **Bloqueio Adaptativo + Filtro de Oclusão:**
    - Padrão defensivo alterado para **`BLOCK_HIGH` primeiro**, alternando dinamicamente para `BLOCK_LOW` somente se sofrer golpe baixo; oclusões isoladas `> 45%` de barra filtradas; `IDLE`/`CROUCH` banidos em combate ativo; `COMBO_212` reservado apenas como extensor pós-hit-confirm (`combo_follow_steps > 0`).
 
@@ -56,8 +56,8 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   2. `TELEPORT_STRIKE` puro sem amplificar (`-25.1%` no step 202): punido pesado quando bloqueado pelo CPU.
 
 ### Ajustes Aplicados para o Ciclo #3
-- Suprimido `WALK_BACK` (`-2.2` / `-2.5`) e `TELEPORT_STRIKE` sem amplificação (`-2.2` / `-2.5`) em alcance próximo/médio em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
-- Diagnóstico dinâmico do [opponent.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/opponent.py) alinhado aos golpes que realmente vencem a CPU no Muito Difícil (`LOW_MIXUP`, `OVERHEAD_STRIKE`, `COMBO_B14`, `BLOCK_HIGH` adaptativo).
+- Suprimido `WALK_BACK` (`-2.2` / `-2.5`) e `TELEPORT_STRIKE` sem amplificação (`-2.2` / `-2.5`) em alcance próximo/médio em [loop.py](../gaimer/orchestrator/loop.py).
+- Diagnóstico dinâmico do [opponent.py](../gaimer/orchestrator/opponent.py) alinhado aos golpes que realmente vencem a CPU no Muito Difícil (`LOW_MIXUP`, `OVERHEAD_STRIKE`, `COMBO_B14`, `BLOCK_HIGH` adaptativo).
 
 
 ---
@@ -73,9 +73,9 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 - **Vazamentos menores cortados:** `FRONT_KICK` isolado (`-33.6%`) e `JUMP_BACK` (`-22.5%`).
 
 ### Ajustes Aplicados para o Ciclo #4
-- **Medidor de Distância Inquebrável** em [hud.py](file:///C:/projetos/g-ai-mer/gaimer/vision/hud.py):
+- **Medidor de Distância Inquebrável** em [hud.py](../gaimer/vision/hud.py):
   - Mantida a máscara dourada calibrada (`H:12..32, S>=75, V>=65`), somada a um **fallback de picos de borda das duas silhuetas** para sempre calcular a separação real `dist` (`0.05..0.85`), mesmo em knockdowns/sombras escuras (sem alterar `facing` sem sinal firme).
-- **Disciplina de Alcance Pró-Player** em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+- **Disciplina de Alcance Pró-Player** em [loop.py](../gaimer/orchestrator/loop.py):
   - Acima de `0.32`: priorizar `DASH_FORWARD`, `COMBO_F34` e `SPEAR_AMP_COMBO`, reprimindo `COMBO_B14` e `LOW_MIXUP` que erravam no vento.
   - Suprimidos `FRONT_KICK` isolado e `JUMP_BACK` no neutro.
 
@@ -113,7 +113,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - `DASH_FORWARD` (`-26.6%`) avançava cego contra projéteis/slides e `SPEAR_AMP_COMBO` (`-15.1%`) era punido no médio alcance.
 
 ### Ajustes Aplicados para o Ciclo #5
-- **Equilíbrio Pró-Player 6 Armas** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+- **Equilíbrio Pró-Player 6 Armas** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py):
   - Prioridade elevada para **`COMBO_112` (+2.8)**, **`SWEEP` (+2.2)**, **`SPECIAL_COMBO` (+2.1)**, **`COMBO_F34` (+2.5)**, **`OVERHEAD_STRIKE` (+2.1)** e **`HELLPORT_AMP_COMBO` (+1.9 à distância / +1.4 médio com barra)**.
   - Redução do viés repetitivo de `LOW_MIXUP` (`+2.6 -> +1.2`) e `COMBO_B14` (`+2.1 -> +1.3`).
   - **`BLOCK_LOW` restaurado como guarda padrão**, mantendo inversão automática imediata para `BLOCK_HIGH` se um Overhead conectar.
@@ -134,7 +134,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - `SPECIAL_PROJECTILE` a `dist=0.16` levou `-26.8%` na queima-roupa.
 
 ### Ajustes Aplicados para o Ciclo #6
-- **Eliminado o golpe fantasma `SPECIAL_COMBO`** (`-2.2` / `-2.8` em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py)).
+- **Eliminado o golpe fantasma `SPECIAL_COMBO`** (`-2.2` / `-2.8` em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py)).
 - **Bloqueio de projéteis e teleporte em curto alcance:** `SPECIAL_PROJECTILE`, `SPEAR_AMP_COMBO`, `SPEAR_COMBO` e `HELLPORT_AMP_COMBO` fortemente suprimidos abaixo de `dist <= 0.45`, liberando `HELLPORT_AMP_COMBO` (+1.6) / `SPEAR_AMP_COMBO` (+0.9) apenas como punição à longa distância.
 - **Rotação balanceada pró-player sem spam:** distribuição equilibrada entre as **6 armas reais vencedoras** (`COMBO_112`, `LOW_MIXUP`, `COMBO_B14`, `COMBO_F34`, `SWEEP`, `OVERHEAD_STRIKE`, `UPPERCUT`) para impedir adaptação defensiva da CPU.
 
@@ -150,8 +150,8 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - E `block_commit_steps=1` segurava o `RT` por apenas **66ms (4 frames)** — soltando a guarda bem no meio da string de 3 hits do Sub-Zero!
 
 ### Ajustes Aplicados para o Ciclo #7
-- **Guarda real de string completa** em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py): `block_commit_steps = 3` contínuos (~220–260ms segurando `RT`) antes de disparar o contra-ataque 7f (`COMBO_112`).
-- **Cadência limpa pós-golpe no MK11 ao vivo** em [fighting_env.py](file:///C:/projetos/g-ai-mer/gaimer/env/fighting_env.py): aguarda `140ms` após strings multi-hit / pesados para que o golpe realmente conecte no frame lido (atribuição `1:1` de acerto/dano e fim do "button mashing" no buffer do jogo).
+- **Guarda real de string completa** em [loop.py](../gaimer/orchestrator/loop.py): `block_commit_steps = 3` contínuos (~220–260ms segurando `RT`) antes de disparar o contra-ataque 7f (`COMBO_112`).
+- **Cadência limpa pós-golpe no MK11 ao vivo** em [fighting_env.py](../gaimer/env/fighting_env.py): aguarda `140ms` após strings multi-hit / pesados para que o golpe realmente conecte no frame lido (atribuição `1:1` de acerto/dano e fim do "button mashing" no buffer do jogo).
 - Suprimido `WALK_FORWARD` desprotegido em curto alcance (`-0.8`).
 
 
@@ -188,7 +188,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   3. Subutilização do `COMBO_112` (`só 9 tentativas` em 816 steps vs `140` de `F34` que tomou `-83.8%`).
 
 ### Ajustes Aplicados para o Ciclo #8
-- **Expurgo de `-18 SWEEP` e `WALK_BACK`:** rebaixados (`-2.2` a `-3.5`) em todas as distâncias em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
+- **Expurgo de `-18 SWEEP` e `WALK_BACK`:** rebaixados (`-2.2` a `-3.5`) em todas as distâncias em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py).
 - **`COMBO_112` (7f) elevado a protagonista de perto/médio (`+3.2` / `+2.0`)** junto ao **`LOW_MIXUP` (`+2.6` / `+2.5`)**, enquanto `COMBO_F34` e `COMBO_B14` ficam moderados (`+1.2..+1.5`) sem spam.
 
 
@@ -224,7 +224,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - Checkpoint `best.pt` protegido monotonicamente: agora carrega `rollout_reward` anterior para nunca ser sobrescrito por um rollout menor entre reinícios.
 
 ### Ajustes Aplicados para o Ciclo #9
-- **`OVERHEAD_STRIKE` (`B+2`) rebaixado de `+1.6..+2.0` para `+0.2..+0.4`** (e `-0.4` / `-1.5` longe) em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
+- **`OVERHEAD_STRIKE` (`B+2`) rebaixado de `+1.6..+2.0` para `+0.2..+0.4`** (e `-0.4` / `-1.5` longe) em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py).
 - **Núcleo S-Tier fixado:** `COMBO_F34` (+2.2 médio), `LOW_MIXUP` (+2.4/+2.5), `COMBO_112` (+2.8 curto), `BACK_PUNCH` (+1.6), `UPPERCUT` (+1.1) e `HELLPORT_AMP_COMBO` (>0.45).
 
 
@@ -259,7 +259,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 - **`best.pt` protegido com segurança:** mantido no checkpoint do `ML #05` (`+18.01`, `ent=1.28`), imune à queda posterior.
 
 ### Ajustes Aplicados para o Ciclo #10
-- **Trava anti-colapso do PPO** em [mk11_windows.yaml](file:///C:/projetos/g-ai-mer/configs/mk11_windows.yaml) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+- **Trava anti-colapso do PPO** em [mk11_windows.yaml](../configs/mk11_windows.yaml) e [loop.py](../gaimer/orchestrator/loop.py):
   - `ent_coef` elevado de `0.05 -> 0.10` e piso de temperatura elevado para `1.25`.
   - Janela `recent_attacks` ampliada (`4 -> 6` ataques) com penalidade `-2.4` + nova memória **`recent_punished`** (`-1.8` nos últimos 3 golpes punidos), forçando rotação constante de 5+ golpes para impedir leitura da CPU.
 
@@ -320,12 +320,12 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - `BACK_KICK` (`-58.3%`), `JUMP_BACK` (`-54.7%`), `FATAL_BLOW` desperdiçado com `HP > 30%` (`-29.4%`), `SWEEP` (`-14.7%`, `0/14`), `THROW` (`-14.5%`, `0/12`).
 
 ### Ajustes Aplicados para o Ciclo #11 (Validados com `ruff` e `38/38 pytest`)
-1. **Expurgo dos 5 maiores ralos de dano** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+1. **Expurgo dos 5 maiores ralos de dano** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py):
    - Rebaixados `COMBO_F34` (`+2.2 -> -0.7/-0.8`), `BACK_PUNCH` (`+1.5 -> -1.2`), `COMBO_B14` (`+1.3 -> -1.2`), `BACK_KICK` (`-2.2`) e `JUMP_BACK` (`-3.2`).
 2. **Elevação dos vencedores reais:**
    - `JUMPKICK_COMBO` invertido de `-1.2` para **`+1.8..+2.0`** em longo/médio alcance (pular Ice Ball e guarda baixa).
    - `LOW_MIXUP` (`+2.3..+2.8`), `COMBO_112` (`+2.3..+3.0`), `OVERHEAD_STRIKE` (`+1.0..+1.3`), `DASH_FORWARD` (`+1.5..+2.2`) e `HELLPORT_AMP_COMBO` (`+2.0` longe `>0.45`).
-3. **Bloqueio e Punish Inteligentes em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):**
+3. **Bloqueio e Punish Inteligentes em [loop.py](../gaimer/orchestrator/loop.py):**
    - Guarda padrão inicial alterada de `BLOCK_LOW` para **`BLOCK_HIGH`** (metade do vazamento contra os Overheads do Sub-Zero; continua alternando automaticamente para `BLOCK_LOW` se tomar Slide/Low `>=4%`).
    - Contra-ataque pós-bloqueio (`counter_punish_next`) agora dispara `LOW_MIXUP` / `COMBO_112` / `JUMPKICK_COMBO` em vez do lento `COMBO_B14`.
    - `FATAL_BLOW` e `SPECIAL_COMBO` banidos da roleta quando indisponíveis (`FATAL_BLOW` só liberado com `P1_HP <= 31%` e `dist <= 0.42`).
@@ -342,16 +342,16 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   2. **`JUMPKICK_COMBO` em distância média levou anti-aéreo (`-59%`)** no screenshot (`121.68 / 3 GOLPES` do Sub-Zero em `logs/last_fight_overlay.png`).
 
 ### Upgrade Noturno Aplicado e Commitado (Ciclo #12 — `39/39 pytest` + `ruff` limpo)
-1. **Ritmo Pro-Player calibrado** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+1. **Ritmo Pro-Player calibrado** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py):
    - Guarda normalizada (`BLOCK_HIGH`/`BLOCK_LOW` em `+0.4..+0.7` nas posturas de ataque; `block_commit_steps = 2` para segurar strings rápidas sem engessar).
    - `JUMPKICK_COMBO` confinado estritamente ao alcance longo **`> 0.39`** (`+1.8` sobre *Ice Ball*; `-1.6` no médio/curto para eliminar anti-aéreos).
    - Pressão contínua restaurada no trio vencedor (`COMBO_112` + `LOW_MIXUP` + `DASH_FORWARD` + `COMBO_F34` moderado no médio alcance + `OVERHEAD_STRIKE` raro + `HELLPORT_AMP_COMBO` `>0.45`).
 2. **Modo Infinito (`--steps 0`):** `run_live_agent` agora executa sem limite de passos até interrupção manual, salvando `best.pt` monotonicamente e `opponent_study.json` a cada atualização PPO.
-3. **Recuperação Automática de Pause / Menu** em [steam_launcher.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/steam_launcher.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+3. **Recuperação Automática de Pause / Menu** em [steam_launcher.py](../gaimer/orchestrator/steam_launcher.py) e [loop.py](../gaimer/orchestrator/loop.py):
    - Se o jogo cair em Pause / Lista de Golpes / Menu (`MatchPhase.MENU`), combina `MenuNavigator` (`start`/`bk`/`fk`) com ciclo determinístico **`Start` -> `Bolinha (bk)` -> `Esc` -> `Confirmar (fk)`** (validado em novo teste unitário `test_menu_recovery_cycles_start_circle_and_confirm`).
 4. **Detecção e Carimbo de Hora de `FLAWLESS VICTORY` (`logs/flawless_history.jsonl`):**
    - Registra data e hora exatas (`YYYY-MM-DD HH:MM:SS`) sempre que Scorpion zera a barra do Sub-Zero (`>=85% -> <=3%` em Modo Treino com barra renovada ou vitória real em round) tomando `<= 1.5%` (`P1 >= 98%`).
-5. **Documentação completa atualizada no [README.md](file:///C:/projetos/g-ai-mer/README.md) e commitada no Git.**
+5. **Documentação completa atualizada no [README.md](../README.md) e commitada no Git.**
 
 ### Leituras Iniciais do Ciclo #12 Ao Vivo (`steps 1..997` — `task-1286`) -> Ciclo #13 (Anti-Slide & Jump-In)
 - **Placar observado:** **3 Vitórias – 2 Derrotas** até o step `997` (`ent = 1.01..2.52`, pico `ML #16 +11.56` e `ML #15 +10.62`, **`hit_rate = 16%–18%`**).
@@ -367,7 +367,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   3. `HELLPORT_AMP_COMBO` (`-30.2%`) e `FATAL_BLOW` cru na guarda (`-27.0%`).
 
 ### Ajustes Aplicados no Ciclo #13 (em execução contínua `--steps 0`)
-1. **Substituição de avanço vulnerável por `JUMP_FORWARD` (`>0.34`, `+1.9`) + pressão de `F+4` (`LOW_MIXUP`):** rebaixados `DASH_FORWARD`, `WALK_FORWARD`, `COMBO_F34` e `COMBO_B14` em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
+1. **Substituição de avanço vulnerável por `JUMP_FORWARD` (`>0.34`, `+1.9`) + pressão de `F+4` (`LOW_MIXUP`):** rebaixados `DASH_FORWARD`, `WALK_FORWARD`, `COMBO_F34` e `COMBO_B14` em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py).
 2. **`HELLPORT_AMP_COMBO` restrito a tela cheia (`> 0.52`)** e **`FATAL_BLOW` permitido APENAS em hit-confirm / contra-ataque (`combo_follow_steps > 0` ou `counter_punish_next`, `P1_HP <= 31%`, `dist <= 0.34`)** para nunca mais bater na guarda.
 3. **`UPPERCUT (+1.4..+1.6)` e `THROW` em quebra de guarda (`<= 0.17`, `+0.8`) elevados** no núcleo ofensivo com `COMBO_112` e `LOW_MIXUP`.
 
@@ -395,7 +395,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - `DASH_FORWARD (-81,8%)`, `WALK_FORWARD (-43,5%)`, `SPEAR_COMBO (-38,0%)`, `SPEAR_AMP_COMBO (-31,3%)`, `SPECIAL_PROJECTILE (-23,4%)` e `ROLL_ESCAPE (-21,7%)`.
 
 ### Ajustes Aplicados para o Ciclo #14 (`--steps 0`)
-1. **Fim do spam de `JUMP_FORWARD`** em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py) e [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py):
+1. **Fim do spam de `JUMP_FORWARD`** em [loop.py](../gaimer/orchestrator/loop.py) e [coach.py](../gaimer/orchestrator/coach.py):
    - Incluído em `recent_attacks` e `recent_punished` (`-2.4` / `-1.8`), limitado a **`> 0.37` (`+0.9`)** e rebaixado no médio/curto (`-1.4` / `-1.8`).
 2. **Corte dos golpes de saldo negativo em neutro:** `DASH_FORWARD` (`-2.6`), `ROLL_ESCAPE` (`-2.0`), `SPEAR_COMBO`/`SPEAR_AMP_COMBO`/`SPECIAL_PROJECTILE` removidos do neutro (`-2.2..-3.5`; `SPEAR_AMP_COMBO` só como extensor pós-hit!).
 3. **Promoção dos vencedores de alta precisão:** `COMBO_212` liberado (`+0.2..+0.6` e `-0.4` base vs `-2.0`), `FRONT_KICK (+0.3)`, `THROW (+1.2` com `dist <= 0.18` em quebra de guarda), `OVERHEAD_STRIKE (+1.0)` e **`block_commit_steps = 3`** restaurado para segurar strings completas sem aumentar frequência de guarda passiva.
@@ -435,7 +435,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   2. **Punição severa nos 3 exageros do Ciclo #15:** `THROW (-102,9%, 0/38)`, `FRONT_KICK (-83,1%, ema=-0,1378)` e spam de `LOW_MIXUP` (`315x = -115,2%`).
 
 ### Ajustes Aplicados para o Ciclo #16 (`--steps 0`)
-1. **Corte da guarda passiva para ritmo Pro-Player (~20–25%)** em [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py) e [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py):
+1. **Corte da guarda passiva para ritmo Pro-Player (~20–25%)** em [loop.py](../gaimer/orchestrator/loop.py) e [coach.py](../gaimer/orchestrator/coach.py):
    - **`block_commit_steps = 1`** (defesa reativa de 1 passo limpo antes do `counter_punish_next`) + **`block_streak >= 2`** já proíbe repetir bloqueio passivo em sequência; viés base de `BLOCK_LOW`/`BLOCK_HIGH` zerado para `+0.1`/`0.0` nas posturas de ataque.
 2. **Expurgo de `THROW` e `FRONT_KICK`:** rebaixados (`-1.8..-3.2` e `-0.8..-1.4`), e `LOW_MIXUP` moderado (`+2.7 -> +2.2`) para não passar de ~7% dos golpes.
 3. **Quarteto Invicto elevado:** **`COMBO_112 (+3.0/+3.1)`**, **`COMBO_212 (+1.5)`**, **`UPPERCUT (+0.9)`**, **`BACK_KICK (+0.6)`**, **`OVERHEAD_STRIKE (+0.4)`**, **`JUMP_FORWARD (>0.36, +1.3)`** e **`JUMPKICK_COMBO (>0.42, +1.2)`**.
@@ -509,7 +509,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 
 ### Ajustes Aplicados no Ciclo #19 (`--steps 0`)
 1. **Expurgo de `BACK_KICK (-1.6/-2.6)` e `SPECIAL_PROJECTILE (-2.6..-3.4)`** para eliminar os **`-223%`** desperdiçados.
-2. **Rotação anti-*Bloqueio Perfeito* em 7 ferramentas equilibradas (`recent_attacks` ampliado para `maxlen = 8`!)** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+2. **Rotação anti-*Bloqueio Perfeito* em 7 ferramentas equilibradas (`recent_attacks` ampliado para `maxlen = 8`!)** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py):
    - **`COMBO_112 (+2.3/+2.7)`**, **`LOW_MIXUP (+2.0/+2.2)`**, **`UPPERCUT (+1.1/+1.2)`**, **`COMBO_B14 (+0.8/+0.9)`**, **`COMBO_212 (+0.8/+1.0)`**, **`OVERHEAD_STRIKE (+0.3` surpresa)** e **`JUMPKICK_COMBO (+1.6` `>0.40`)**.
 3. **Retorno de `preferred_block = BLOCK_LOW`** (`+0.5/+0.6`) com `block_commit_steps = 2` e alternância automática para `BLOCK_HIGH` contra overheads.
 
@@ -519,7 +519,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 ## Ciclo #19 (`2,388 steps`) -> Prova de Guarda Alta (`0,28%/bloq` vs `0,60%`) + Corte de B14/Roll (Ciclo #20)
 
 ### Descobertas Empíricas em `2,388 steps` (`task-1477`)
-- **`hit_rate` recuperado de `12% -> 16%`** (`opp_block_rate` caiu para `84%`), **zerando os *Bloqueios Perfeitos* do Sub-Zero** graças à rotação ampla `recent_attacks(maxlen=8)` (`Round #1` venceu `P1=88% vs P2=1%`; `Round #5` venceu `P1=87% vs P2=0%`; [last_fight_overlay.png](file:///C:/projetos/g-ai-mer/logs/last_fight_overlay.png) mostrou `30.00 BAIXO` derrubando P2 para `28%`).
+- **`hit_rate` recuperado de `12% -> 16%`** (`opp_block_rate` caiu para `84%`), **zerando os *Bloqueios Perfeitos* do Sub-Zero** graças à rotação ampla `recent_attacks(maxlen=8)` (`Round #1` venceu `P1=88% vs P2=1%`; `Round #5` venceu `P1=87% vs P2=0%`; [last_fight_overlay.png](../logs/last_fight_overlay.png) mostrou `30.00 BAIXO` derrubando P2 para `28%`).
 - **Prova estatística em 5.000+ steps (`Ciclo #17` + `Ciclo #19`):**
   - **`BLOCK_HIGH` (`521` guardas):** **`+73,5%` no session**, tomando só **`146,8%` (`0,28%`/step)**!
   - **`BLOCK_LOW` (`545` guardas):** `-157,2%`, tomando **`325,3%` (`0,60%`/step — mais que o dobro de dano por guarda contra `F+2` e `B+3,2` Overheads do Sub-Zero!)**!
@@ -540,7 +540,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 ## Ciclo #20 (`2,652 steps`, `HELLPORT_AMP 44,4%` & 4 Armas > `+80%`!) -> Corte Cirúrgico de `D+2 / FK / BP / F34` (Ciclo #21)
 
 ### Resultados Empíricos em `2,652 steps` (`task-1501`)
-- **Zero colapso de entropia (`ent = 2,03` no PPO `#76`)** e bloqueios **ambos positivos no session (`BLOCK_LOW +30,2%`, `BLOCK_HIGH +27,3%`)**; [last_fight_overlay.png](file:///C:/projetos/g-ai-mer/logs/last_fight_overlay.png) mostrou Scorpion estilhaçando a armadura de gelo do Sub-Zero (`58.50 3 GOLPES`).
+- **Zero colapso de entropia (`ent = 2,03` no PPO `#76`)** e bloqueios **ambos positivos no session (`BLOCK_LOW +30,2%`, `BLOCK_HIGH +27,3%`)**; [last_fight_overlay.png](../logs/last_fight_overlay.png) mostrou Scorpion estilhaçando a armadura de gelo do Sub-Zero (`58.50 3 GOLPES`).
 - **Os 4 grandes destaques do Ciclo #20 (`opponent_study.json`):**
   1. `OVERHEAD_STRIKE` (`B+2`): **`+116,2%`** (`288,7%` vs `172,5%`, `26/137`)
   2. `JUMPKICK_COMBO` (`>0.40`): **`+110,8%`** (`240,0%` vs `129,2%`, **`#1 EMA = +0,0960`**!)
@@ -552,7 +552,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   3. `COMBO_F34` (`110` usos -> **`-67,2%`**) e `BACK_PUNCH` (`79` usos -> **`-47,7%`**).
 
 ### Ajustes Aplicados no Ciclo #21 (`--steps 0`)
-1. **Corte dos `-345%` de desperdício:** `UPPERCUT` dosado (`+1.2 -> +0.3`), `FRONT_KICK (-1.6)`, `BACK_PUNCH (-1.6)` e `COMBO_F34 (-1.2..-1.8)` em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
+1. **Corte dos `-345%` de desperdício:** `UPPERCUT` dosado (`+1.2 -> +0.3`), `FRONT_KICK (-1.6)`, `BACK_PUNCH (-1.6)` e `COMBO_F34 (-1.2..-1.8)` em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py).
 2. **`HELLPORT_AMP_COMBO` expandido para `> 0.50` (`+1.2`)** após bater **`44,4%`** de acerto, ao lado de `JUMPKICK_COMBO (>0.40, +1.5)`, `COMBO_212 (+1.1/+1.2)`, `OVERHEAD_STRIKE (+0.6)`, `COMBO_112 (+2.5/+2.8)` e `LOW_MIXUP (+2.3/+2.4)`.
 3. **Viés base de guarda equalizado (`BLOCK_HIGH +0.3`, `BLOCK_LOW +0.3`)** para a alternância dinâmica de `preferred_block` seguir o padrão real do round sem forçar `2:1` em nenhuma direção (`BLOCK_LOW` só sofreu `0,21%`/step quando rotacionado com `BLOCK_HIGH`).
 
@@ -563,7 +563,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 
 ### Leituras Empíricas em `2,340 steps` (`04:21`)
 - **Sequência histórica de 12 updates PPO consecutivos positivos (`ML #53..#65`):** **`+25,16 | +4,85 | +1,73 | +11,83 | +23,48 | +1,14 | +12,28 | +12,83 | +28,42 | +1,90 | +11,76 | +8,05`** (`ent = 1,45–1,99`).
-- **Taxa de acerto voltou a `17,8%`** (`opp_block_rate = 82,2%`), com `[last_fight_overlay.png](file:///C:/projetos/g-ai-mer/logs/last_fight_overlay.png)` flagrando **`P1=100% HP vs P2=35%`** (quase Flawless ao vivo!), placar global encostado (`1.835,1%` vs `1.979,3%`) e `[PAUSE/MENU #3]` recuperado sozinho sem parar o treino.
+- **Taxa de acerto voltou a `17,8%`** (`opp_block_rate = 82,2%`), com `[last_fight_overlay.png](../logs/last_fight_overlay.png)` flagrando **`P1=100% HP vs P2=35%`** (quase Flawless ao vivo!), placar global encostado (`1.835,1%` vs `1.979,3%`) e `[PAUSE/MENU #3]` recuperado sozinho sem parar o treino.
 - **Arsenal vencedor no `opponent_study.json`:**
   - `LOW_MIXUP`: **`+180,4%` líquido** (`589,3%` vs `408,9%`, `52/224 = 23,2%` de acerto)
   - `JUMPKICK_COMBO`: **`+148,6%` líquido** (`254,3%` vs `105,7%`, **`+141,9%` no session**)
@@ -598,7 +598,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
      - + `WALK_FORWARD` desprotegido (`-95,9%`).
 
 ### Upgrade Pro-Player Aplicado no Ciclo #22 (`--steps 0`)
-- **Zero Aberturas Altas Abaixáveis no Neutro** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py):
+- **Zero Aberturas Altas Abaixáveis no Neutro** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py):
   - **`LOW_MIXUP (+2.5..+2.7)`**, **`BACK_KICK (+1.1/+1.2)`**, **`FRONT_KICK (+1.0/+1.1)`**, **`COMBO_B14 (+1.0)`**, **`COMBO_F34 (+0.7/+0.9)`**, **`OVERHEAD_STRIKE (+0.3)`** e **`JUMPKICK_COMBO (>0.37, +1.8)`** assumem 100% da pressão no neutro e no pós-bloqueio (`counter_punish_next`).
   - **`COMBO_212` (`-1.4`)**, **`UPPERCUT` (`-0.8`)** e `COMBO_112` moderado no médio (`-0.4` / `+1.0` só de perto) ficam reservados principalmente para **`combo_follow_steps > 0`** (quando Sub-Zero já está em *hit-stun* de pé e não pode abaixar!).
   - **`WALK_FORWARD` bloqueado (`-2.2`)** para cortar os `-95,9%`.
@@ -609,7 +609,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
 ## Ciclo #22 (`2,496 steps`, 3 Vitórias Seguidas `#6..#8`!) -> Sinergia 7f `1,1,2` + `JUMPKICK_COMBO` `#1 EMA` (Ciclo #23)
 
 ### Descoberta Crucial do Experimento A/B em `2,496 steps` (`task-1559`)
-- **Sequência de 3 vitórias seguidas no fim (`#6 56% vs 0%`, `#7 57% vs 0%`, `#8 37% vs 0%`)** e entropia firme **`1,96–2,56`**, com `P1=87% vs P2=32%` visível em [last_fight_overlay.png](file:///C:/projetos/g-ai-mer/logs/last_fight_overlay.png).
+- **Sequência de 3 vitórias seguidas no fim (`#6 56% vs 0%`, `#7 57% vs 0%`, `#8 37% vs 0%`)** e entropia firme **`1,96–2,56`**, com `P1=87% vs P2=32%` visível em [last_fight_overlay.png](../logs/last_fight_overlay.png).
 - **Por que `1,1,2` (`7 frames`) é indispensável como checagem de velocidade:**
   - Ao derrubarmos `COMBO_112` para apenas `17` usos no Ciclo #22 (`+7,6%` líquido nesses 17 usos), Sub-Zero passou a interromper livremente os nossos golpes médios de **13–22 frames** (`LOW_MIXUP -241,4%`, `COMBO_F34 -149,9%`, `COMBO_B14 -119,4%`, `OVERHEAD_STRIKE -98,6%`) por não precisar respeitar o jab rápido de 7f!
 - **Heróis confirmados de saldo líquido positivo em AMBOS #21 e #22:**
@@ -618,7 +618,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   3. **`COMBO_112` (`7f`)**: **`+7,5%` (`#4 EMA = +0,0396`, só `8,8%` tomado)**.
 
 ### Ajustes Aplicados no Ciclo #23 (`--steps 0`)
-1. **Equilíbrio entre velocidade (`7f COMBO_112 +1.4/+2.2`) e força (`LOW_MIXUP +2.1/+2.3`, `BACK_KICK +1.1/+1.2`, `JUMPKICK_COMBO >0.36 +1.9`, `FRONT_KICK +0.4`)** em [coach.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/coach.py) e [loop.py](file:///C:/projetos/g-ai-mer/gaimer/orchestrator/loop.py).
+1. **Equilíbrio entre velocidade (`7f COMBO_112 +1.4/+2.2`) e força (`LOW_MIXUP +2.1/+2.3`, `BACK_KICK +1.1/+1.2`, `JUMPKICK_COMBO >0.36 +1.9`, `FRONT_KICK +0.4`)** em [coach.py](../gaimer/orchestrator/coach.py) e [loop.py](../gaimer/orchestrator/loop.py).
 2. **`COMBO_112 (+2.9)` restaurado como punição imediata pós-bloqueio a curta distância (`<0.20`)** para interromper frames negativos da CPU sem expor startups lentos.
 3. **Armadilhas lentas de 13–22f rebaixadas no neutro:** `COMBO_F34 (-1.5)`, `COMBO_B14 (-1.6)` e `OVERHEAD_STRIKE (+0.1` só surpresa).
 
@@ -774,7 +774,7 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   3. Podar `JUMP_FORWARD` vazio (`-1,4` coach / `-1,2` longe, `-72,7%`) e `HELLPORT_AMP_COMBO` bruto (`-1,6` coach / `-0,6` em `>0,56`, `-61,6%`), concentrando longo alcance no `JUMPKICK_COMBO (+136,2%)`.
 - **Resultados ao vivo (`07:13` BRT — `task-1911` em `2.017+` steps, `0` pauses, mantido em execução contínua na reta final até `07:30`!):**
   - **Paridade global recorde de início (`1.896` steps):** **`1.723,1%` causado vs `1.802,0%` sofrido (`95,6%` de paridade, `-78,9%`!)**; placar `1–2` com derrotas mínimas (`Round #2: 414% vs 427%`, `Round #3: 472% vs 476%`), `ent = 1,33..1,54` e `hit_rate = 17%`!
-  - **Visão ([last_fight_overlay.png](file:///C:/projetos/g-ai-mer/logs/last_fight_overlay.png)):** Scorpion `P1 HP: 0,83` pressionando Sub-Zero `P2 HP: 0,23` (`121,68 / 3 GOLPES`) em combate contínuo sem pausa.
+  - **Visão ([last_fight_overlay.png](../logs/last_fight_overlay.png)):** Scorpion `P1 HP: 0,83` pressionando Sub-Zero `P2 HP: 0,23` (`121,68 / 3 GOLPES`) em combate contínuo sem pausa.
   - **Destaques positivos confirmados:** **`FAR (>0,36) = +112,8%` líquido**, **`JUMPKICK_COMBO (+237,4%, 461% vs 223,6%)`**, **`LOW_MIXUP (+167,6%, 20,6% ao vivo em #57)`**, **`SPECIAL_PROJECTILE (+28,4%, 4/6 = 66,7%)`**, **`BACK_KICK (+26,7%)`**, **`TELEPORT_STRIKE (+12,1%)`**, **`FRONT_KICK (+9,7%)`**, **`HELLPORT_AMP_COMBO (+6,9%` vs `-61,6%` antes!)**, **`SWEEP (+3,4%, 0% tomado)`** e **`COMBO_112` (`19,7%` em `#57`, praticamente empatado `-3,6%`)**.
   - **Decisão tática (`07:13`):** manter `task-1911` rodando sem interrupção até as próximas checagens finais (`07:21` e `07:30` BRT) para maximizar a janela `2.400..6.000+` steps com os pesos `best.pt` promovidos e buscar o Flawless final.
 - **Fechamento completo do Ciclo #31 (`4.956` steps, `0` pauses):**
@@ -796,6 +796,53 @@ Caderno vivo de estudo da IA (**Scorpion / Picada Mortal**) enfrentando o **MK11
   - **Picos de PPO até `07:34` BRT:** **`ML #25 = +15,41`**, **`ML #26 = +14,81`** e **`ML #30 = +17,74` (`ent=1,67..1,77`)**, treinando continuamente sobre o cérebro recorde **`+40,08`** em `checkpoints/mk11/best.pt`.
   - **Flawless oficial (`logs/flawless_history.jsonl`):** nenhum *Flawless* completo (`>=85% -> <=3%` em barra cheia com `<1,5%` recebido) chegou a ser registrado na madrugada — o mais próximo registrado nos logs foi no **Ciclo #25 (`Round #6`, `05:30` BRT): `VITORIA (P1=100% vs P2=0%, tomado=1%)`**, além de vitórias limpas como `Ciclo #30 Round #13 (P1=100% vs P2=0%)` e `Ciclo #21` (`99,8%` paridade).
   - **Estado final e encerramento (`07:39` BRT, após solicitação do usuário):** processo encerrado sem instâncias ativas; **Ciclo #32** fechou em `1.740` steps (`53 vs 56` KOs de barra, `FAR +71,0%`, `FRONT_KICK +40,6%`, `THROW +35,7%`, `COMBO_212 +26,5%`, `WALK_FORWARD +23,8%`, `BACK_KICK +9,9%`, `FRONT_PUNCH +8,0%`). Pesos salvos em `checkpoints/mk11/best.pt` (`07:17`, `+40,08`) e `checkpoints/mk11/latest.pt` (`07:38`). Repositório `master` limpo no commit `70e19aa` (`working tree clean`).
+
+---
+
+## Auditoria Técnica de Percepção da IA (Pós-Ciclo #32 — 81.759 Steps + 39 Testes)
+
+Análise cruzada dos **39 testes unitários** (`pytest -v` + `ruff check .` passando), dos **36 arquivos JSONL da madrugada (`81.759` steps)**, do **`logs/session_latest.jsonl` (`1.740` steps)**, do **`logs/coach_thoughts.jsonl` (`52` leituras VLM)** e dos screenshots reais em **`logs/`** (`last_fight_overlay.png`, `live_now.png`, `live_now2.png`).
+
+### Tecnologias em Uso Hoje
+- **Captura de Tela:** `dxcam` (DXGI Desktop Duplication no Windows 11) e `mss` (fallback/Linux), com `pygetwindow` para localizar a janela e clamping de monitor (`clamp_region`, `regions_overlap`).
+- **Percepção de HUD & Espaçamento:** OpenCV (`opencv-python-headless` — `cv2.cvtColor`, `cv2.inRange`, `cv2.bitwise_or`) + NumPy via [`HudAnalyzer`](../gaimer/vision/hud.py) e [`estimate_fighter_positions`](../gaimer/vision/hud.py) guiados por [`mk11.yaml`](../gaimer/profiles/mk11.yaml).
+- **Percepção Visual da Rede Neural:** [`FrameStacker`](../gaimer/env/frame_stack.py) (`4` frames em escala de cinza `160x90`, `uint8`) + vetor de telemetria (`TELEMETRY_DIM = 6`: `p1_hp`, `p2_hp`, `p1_meter`, `p2_meter`, `last_action`, `facing`) fundidos na CNN Actor-Critic [`FighterActorCritic`](../gaimer/training/networks.py) em **PyTorch (CUDA)** com **Gymnasium** e **PPO + GAE** ([`ppo.py`](../gaimer/training/ppo.py)).
+- **Coach Tático & Navegação de Menu (VLM/LLM):** Cliente HTTP `httpx` para **Ollama** local (`huihui_ai/qwen3.5-abliterated:9b` multimodal + fallback `qwen2.5:7b` texto) com `format="json"` em [`OllamaTacticalCoach`](../gaimer/orchestrator/coach.py) e [`MenuNavigator`](../gaimer/orchestrator/steam_launcher.py).
+- **Atuação & Telemetria:** `vgamepad` (controle virtual Xbox 360 via ViGEmBus), `pydirectinput` / `evdev`, `OpponentTracker` (EMA online por golpe) e `SafetyGuard`.
+
+### Problemas Encontrados na Percepção da IA (Evidências Empíricas)
+
+1. **Inversões falsas de lado (`facing`) e fallback cego de distância (`dist = 0.28`):**
+   - **Nos dados:** em `81.759` steps ocorreram **`6.431` trocas de `facing`** (1 a cada `12,7` steps), incluindo **`805` ping-pongs em 2 steps** (`A -> B -> A`). Além disso, **`9.489` steps (`11,6%`, subindo para `18,3%` / `318` de `1.740` na Sessão #36)** travaram exatamente no fallback `0.28`, e `2.082` bateram no teto `0.85`.
+   - **Causa raiz no código:** [`estimate_fighter_positions`](../gaimer/vision/hud.py#L140-L199) recorta apenas `y=0.42..0.72` (cortando Scorpion quando ele pula, como visível em `logs/last_fight_overlay.png`), usa máscara amarela fixa (`H:12..32`) vulnerável a fogo/pôr-do-sol/velas do cenário, e detecta P2 via `np.diff(gray, axis=1)` **sem subtração de fundo ou diferença temporal**, travando em cordas/pilares estáticos do cenário. Quando `0.45 <= p1_rel <= 0.55`, o algoritmo não atualiza `facing`.
+
+2. **Oclusões transitórias de HP corrompem `RewardCalculator`, `Coach` e histórico:**
+   - **Nos dados:** durante `MatchPhase.FIGHTING`, foram registradas **`936` quedas >25% em 1 único step no P1** (`820` seguidas de recuperação `>+25%` no step seguinte) e **`963` quedas >25% no P2** (`824` recuperações `>+25%` imediatas). Exemplos reais em `session_latest.jsonl`: P1 `0.928 -> 0.149 -> 0.884` (steps 182–183) e P2 `0.934 -> 0.118 -> 0.854` (steps 131–132).
+   - **Causa raiz no código:** o filtro `<= 0.45` existe apenas no cálculo de `dmg_dealt`/`dmg_taken` para log/tracker em [`loop.py`](../gaimer/orchestrator/loop.py#L615-L616) (deixando passar oclusões de 25%–45%!). Pior: **`RewardCalculator.compute()`** ([`reward.py`](../gaimer/env/reward.py#L111-L112)) **não filtra picos de oclusão**, gerando recompensas/punições falsas gigantes no PPO, e tanto `FightingGameEnv._last_stable_fight_hud` quanto `prev_p1_hp`/`prev_p2_hp` são sobrescritos pelo valor corrompido. No step 131 de `coach_thoughts.jsonl`, o Coach recebeu `p2_hp=0.118` quando P2 estava em `85,4%`.
+
+3. **Leitura binária da Barra Ofensiva e cegueira total para a Barra Defensiva (`p1_meter`):**
+   - **Nos dados:** em `81.759` steps, **`97,4%`** das leituras de `p1_mtr` ficaram presas em **`0.51` (`57.990`x)** ou **`0.02` (`21.660`x)**.
+   - **Causa raiz no código:** [`mk11.yaml`](../gaimer/profiles/mk11.yaml#L23-L33) mede apenas a barra **vertical Ofensiva** (`[0.016, 0.835, 0.028, 0.965]`, com leve vazamento de borda dourada que gera `0.02` mesmo vazia), e **não existe ROI para a barra horizontal Defensiva** (ícone de escudo no canto inferior). Como resultado, [`loop.py`](../gaimer/orchestrator/loop.py#L501) usa `hud.p1_meter < 0.35` (barra ofensiva!) para liberar/punir `ROLL_ESCAPE`, que no MK11 consome a barra **defensiva**.
+
+4. **`MatchPhase.UNKNOWN` elevado (`9,5%`) descarta atribuição de dano:**
+   - **Nos dados:** **`7.780` steps (`9,5%`)** foram classificados como `unknown` (133 interrupções curtas na Sessão #36) e **`1.548` steps** permaneceram em `fighting` com `HP <= 0.02`.
+   - **Causa raiz no código:** com `ko_confirm_frames=5`, qualquer escurecimento de *Krushing Blow*, *Throw* ou banner (`FATAL BLOW` sobre a barra) derruba a leitura abaixo de `active_min` e força `UNKNOWN`, fazendo `RewardCalculator` zerar `damage_dealt` e `damage_taken` (`hud_vanished = True`) justamente durante golpes de alto impacto.
+
+5. **Rede Neural (`FighterActorCritic`) cega para Distância, Cor e Barra Defensiva + `dt` variável:**
+   - **Causa raiz no código:** [`FrameStacker`](../gaimer/env/frame_stack.py#L20-L23) converte os frames para **tons de cinza `160x90`** (perdendo contraste amarelo Scorpion vs azul Sub-Zero, aviso vermelho de Fatal Blow e partículas de gelo/fogo). Além disso, [`FightingGameEnv.step()`](../gaimer/env/fighting_env.py#L192-L204) mistura steps de `~66ms` com esperas extras de `+140ms..580ms` em strings/especiais, deformando a escala temporal dos 4 frames empilhados. Por fim, `TELEMETRY_DIM = 6` **não inclui `est_dist`**, `p1_def_meter`, `combo_follow` ou `block_streak` — a distância calculada em `loop.py` só entra nos biases manuais, nunca na entrada da rede neural.
+
+6. **Contaminação do PPO por ações forçadas e mismatch off-policy:**
+   - **Causa raiz no código:** quando `block_commit_steps > 0`, [`loop.py`](../gaimer/orchestrator/loop.py#L552-L556) grava **`log_prob = -1.0` e `value = 0.0`** artificiais no `_RolloutBuffer`, corrompendo as vantagens GAE e o `ratio` do PPO naquele rollout. Somado a isso, `model.act()` calcula `log_prob` sobre logits com `action_bias`, `temperature`, `logit_clip=2.5` e `forbidden_actions`, enquanto `run_ppo_update()` em [`ppo.py`](../gaimer/training/ppo.py#L122) chama `evaluate_actions()` sobre os logits brutos sem máscara nem bias.
+
+7. **Alucinações residuais do Coach VLM (`OllamaTacticalCoach`) e lacuna de testes:**
+   - **Nos dados:** em `52` pensamentos (`logs/coach_thoughts.jsonl`), **`3`** citaram `"0% HP"` com ambos lutadores vivos (`>10%`), **`1`** retornou `p1_side: null`, **`1`** pediu `finish_him` acima de `25%` HP (bloqueado pelo código), e vários confundiram os percentuais na justificativa textual. O prompt também não recebe `est_dist` nem a taxa de acertos por faixa de distância.
+   - **Lacuna nos testes (`39/39`):** os testes unitários usam apenas barras sintéticas perfeitas em fundo preto (`test_vision_profiles.py`), nunca testam oclusão transitória de HP, fundos com ruído amarelo/bordas de cenário (Kharon's Ship / Dragon Grotto), leitura das 2 barras de meter ou o fluxo de `run_live_agent` com `block_commit_steps`.
+
+### Prioridades Recomendadas de Correção
+1. **Filtro anti-oclusão centralizado + leitura real de HP/Meter (`hud.py` + `mk11.yaml` + `reward.py`):** filtro mediano/monotônico de oclusão (descartar quedas >25% que revertem em 1–2 steps sem sobrescrever `_last_stable_fight_hud`), separar `p1_off_meter` (vertical) e `p1_def_meter` (horizontal escudo), e corrigir máscara/ROI para reduzir `UNKNOWN` (`9,5% -> <1%`).
+2. **Rastreador de lutadores robusto (`hud.py`):** substituir detecção por cor estática por fluxo/diferença temporal (`abs(frame_t - frame_{t-1})` + assinatura cromática P1/P2 em `y=0.22..0.82` com histerese para eliminar os `805` ping-pongs e os `18,3%` de fallback `0.28`).
+3. **Injetar `est_dist`, `p1_def_meter` e flags de combate na `FighterActorCritic` (`TELEMETRY_DIM` 6 -> 10) + corrigir PPO (`loop.py` / `ppo.py`):** parar de gravar `log_prob=-1.0`/`value=0.0` em passos forçados (ou avaliar sob a política real/mascarar ações forçadas do gradiente) e alinhar máscara/distribuição entre coleta e atualização.
+4. **Testes de regressão realistas (`tests/`):** adicionar testes usando crops/frames sintéticos com ruído de cenário, oclusões temporárias de HP e verificação de `block_commit_steps` no rollout buffer.
 
 
 

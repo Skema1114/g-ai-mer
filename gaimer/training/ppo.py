@@ -1,4 +1,4 @@
-"""Self-contained PyTorch PPO trainer with GAE, mini-batch VRAM streaming, and checkpoints."""
+"""Self-contained PyTorch PPO trainer with GAE, masked/GRU updates, and checkpoints."""
 
 from __future__ import annotations
 
@@ -34,7 +34,13 @@ class PPOMetrics:
 
 
 class _RolloutBuffer:
-    def __init__(self, capacity: int, obs_shape: tuple[int, ...], telemetry_dim: int) -> None:
+    def __init__(
+        self,
+        capacity: int,
+        obs_shape: tuple[int, ...],
+        telemetry_dim: int,
+        num_actions: int = 31,
+    ) -> None:
         self.capacity = capacity
         self.obs = np.zeros((capacity, *obs_shape), dtype=np.uint8)
         self.telemetry = np.zeros((capacity, telemetry_dim), dtype=np.float32)
@@ -43,6 +49,9 @@ class _RolloutBuffer:
         self.rewards = np.zeros(capacity, dtype=np.float32)
         self.dones = np.zeros(capacity, dtype=np.float32)
         self.values = np.zeros(capacity, dtype=np.float32)
+        self.action_masks = np.ones((capacity, num_actions), dtype=bool)
+        self.action_biases = np.zeros((capacity, num_actions), dtype=np.float32)
+        self.hidden_states = np.zeros((capacity, 256), dtype=np.float32)
         self.ptr = 0
 
     def add(
@@ -54,6 +63,9 @@ class _RolloutBuffer:
         reward: float,
         done: bool,
         value: float,
+        action_mask: np.ndarray | None = None,
+        action_bias: np.ndarray | None = None,
+        hidden_state: np.ndarray | None = None,
     ) -> None:
         idx = self.ptr
         self.obs[idx] = obs
@@ -63,6 +75,18 @@ class _RolloutBuffer:
         self.rewards[idx] = reward
         self.dones[idx] = float(done)
         self.values[idx] = value
+        if action_mask is not None:
+            self.action_masks[idx] = action_mask
+        else:
+            self.action_masks[idx] = True
+        if action_bias is not None:
+            self.action_biases[idx] = action_bias
+        else:
+            self.action_biases[idx] = 0.0
+        if hidden_state is not None:
+            self.hidden_states[idx] = hidden_state
+        else:
+            self.hidden_states[idx] = 0.0
         self.ptr += 1
 
     def compute_gae(
@@ -89,16 +113,25 @@ def run_ppo_update(
     buf: _RolloutBuffer,
     advantages: np.ndarray,
     returns: np.ndarray,
+    *,
+    logit_clip: float | None = None,
+    temperature: float = 1.0,
 ) -> tuple[float, float, float]:
     """Run mini-batch PPO optimization over a filled `_RolloutBuffer`."""
     model.train()
     n = buf.ptr
-    # Keep uint8 observations in CPU RAM and move only each mini-batch to GPU VRAM
+    if n == 0:
+        model.eval()
+        return 0.0, 0.0, 0.0
+
     obs_cpu = torch.from_numpy(buf.obs[:n])
     tel_cpu = torch.from_numpy(buf.telemetry[:n])
     act_cpu = torch.from_numpy(buf.actions[:n])
     old_logp_cpu = torch.from_numpy(buf.log_probs[:n])
     ret_cpu = torch.from_numpy(returns[:n])
+    mask_cpu = torch.from_numpy(buf.action_masks[:n])
+    bias_cpu = torch.from_numpy(buf.action_biases[:n])
+    hx_cpu = torch.from_numpy(buf.hidden_states[:n])
     adv_slice = advantages[:n]
     adv_norm = (adv_slice - adv_slice.mean()) / (adv_slice.std() + 1e-8)
     adv_cpu = torch.from_numpy(adv_norm.astype(np.float32))
@@ -118,8 +151,20 @@ def run_ppo_update(
             old_logp_b = old_logp_cpu[idx].to(device=device)
             ret_b = ret_cpu[idx].to(device=device)
             adv_b = adv_cpu[idx].to(device=device)
+            mask_b = mask_cpu[idx].to(device=device)
+            bias_b = bias_cpu[idx].to(device=device)
+            hx_b = hx_cpu[idx].unsqueeze(0).to(device=device)
 
-            new_logp, entropy, values = model.evaluate_actions(obs_b, act_b, tel_b)
+            new_logp, entropy, values = model.evaluate_actions(
+                obs_b,
+                act_b,
+                tel_b,
+                action_masks=mask_b,
+                hx=hx_b,
+                logit_clip=logit_clip,
+                temperature=temperature,
+                action_biases=bias_b,
+            )
             ratio = torch.exp(new_logp - old_logp_b)
 
             surr1 = ratio * adv_b
@@ -162,6 +207,7 @@ class PPOTrainer:
                 in_channels=env.obs_shape[0],
                 num_actions=env.num_actions,
                 telemetry_dim=TELEMETRY_DIM,
+                use_gru=True,
             ).to(self.device)
 
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=cfg.learning_rate, eps=1e-5)
@@ -181,6 +227,11 @@ class PPOTrainer:
 
         obs, info = self.env.reset()
         telemetry = info.get("telemetry", np.zeros(TELEMETRY_DIM, dtype=np.float32))
+        hx = (
+            self.model.initial_hidden(1, self.device)
+            if self.model.use_gru
+            else None
+        )
         ep_reward = 0.0
         ep_rewards_window: list[float] = []
         ep_wins_window: list[float] = []
@@ -189,23 +240,38 @@ class PPOTrainer:
         best_mean_reward = float("-inf")
 
         for update in range(1, num_updates + 1):
-            buf = _RolloutBuffer(rollout_steps, self.env.obs_shape, TELEMETRY_DIM)
+            buf = _RolloutBuffer(
+                rollout_steps, self.env.obs_shape, TELEMETRY_DIM, num_actions=self.env.num_actions
+            )
             self.model.eval()
 
             for _ in range(rollout_steps):
-                action, log_prob, value = self.model.act(
+                hx_np = hx.squeeze(0).squeeze(0).detach().cpu().numpy() if hx is not None else None
+                action, log_prob, value, next_hx = self.model.act(  # type: ignore[misc]
                     obs,
                     self.device,
                     telemetry=telemetry,
                     deterministic=False,
                     exploration_eps=self.cfg.exploration_eps,
+                    hx=hx,
+                    return_hx=True,
                 )
                 next_obs, reward, terminated, truncated, step_info = self.env.step(action)
                 done = terminated or truncated
-                buf.add(obs, telemetry, action, log_prob, reward, done, value)
+                buf.add(
+                    obs,
+                    telemetry,
+                    action,
+                    log_prob,
+                    reward,
+                    done,
+                    value,
+                    hidden_state=hx_np,
+                )
                 ep_reward += reward
                 steps_done += 1
                 obs = next_obs
+                hx = next_hx
                 telemetry = step_info.get(
                     "telemetry", np.zeros(TELEMETRY_DIM, dtype=np.float32)
                 )
@@ -228,12 +294,17 @@ class PPOTrainer:
                         )
                     ep_reward = 0.0
                     obs, reset_info = self.env.reset()
+                    hx = (
+                        self.model.initial_hidden(1, self.device)
+                        if self.model.use_gru
+                        else None
+                    )
                     telemetry = reset_info.get(
                         "telemetry", np.zeros(TELEMETRY_DIM, dtype=np.float32)
                     )
 
             _, _, last_value = self.model.act(
-                obs, self.device, telemetry=telemetry, deterministic=True
+                obs, self.device, telemetry=telemetry, deterministic=True, hx=hx
             )
             advantages, returns = buf.compute_gae(last_value, self.cfg.gamma, self.cfg.gae_lambda)
             p_loss, v_loss, ent = self._ppo_update(buf, advantages, returns)

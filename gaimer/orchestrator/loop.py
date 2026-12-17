@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import random
 import sys
 import threading
 import time
@@ -30,8 +29,8 @@ from gaimer.safety import SafetyGuard
 from gaimer.training.networks import load_checkpoint, resolve_device, save_checkpoint
 from gaimer.training.ppo import _RolloutBuffer, run_ppo_update
 from gaimer.vision import (
+    FighterTrackState,
     MatchPhase,
-    estimate_fighter_positions,
     render_calibration_overlay,
 )
 
@@ -219,10 +218,10 @@ def run_live_agent(
     anti_stall_steps: int = 4,
     max_repeat_attack: int = 2,
     online_learn: bool = True,
-    online_rollout_steps: int = 32,
+    online_rollout_steps: int = 128,
     log_dir: str | Path = "logs",
 ) -> dict[str, int | float | str]:
-    """Run FighterActorCritic live with Vision side tracking, counterplay, and online PPO."""
+    """Run FighterActorCritic live with Vision tracking, GRU memory, and clean online PPO."""
     SafetyGuard().assert_safe()
 
     if launch_game and cfg.steam_app_id:
@@ -311,7 +310,7 @@ def run_live_agent(
     repeat_attack_streak = 0
     blocked_streak = 0
     block_streak = 0
-    block_commit_steps = 0
+    guard_assist_steps = 0
     preferred_block = FightAction.BLOCK_HIGH
     combo_follow_steps = 0
     counter_punish_next = False
@@ -330,14 +329,23 @@ def run_live_agent(
     round_dmg_dealt = 0.0
     round_dmg_taken = 0.0
     rounds_summary: list[str] = []
-    rng = random.Random()
 
     recent_actions: deque[str] = deque(maxlen=10)
     recent_attacks: deque[int] = deque(maxlen=6)
     recent_punished: deque[int] = deque(maxlen=3)
     tracker = OpponentTracker(num_actions=model.num_actions)
-    buf = _RolloutBuffer(online_rollout_steps, env.obs_shape, TELEMETRY_DIM) if online_learn else None
+    buf = (
+        _RolloutBuffer(
+            online_rollout_steps,
+            env.obs_shape,
+            TELEMETRY_DIM,
+            num_actions=model.num_actions,
+        )
+        if online_learn
+        else None
+    )
     rollout_reward_sum = 0.0
+    hx = model.initial_hidden(1, device) if model.use_gru else None
 
     print(
         f"[gAImer Live] Device={device} | Ckpt={ckpt_path} | OnlinePPO={'ON' if online_learn else 'OFF'} "
@@ -381,11 +389,12 @@ def run_live_agent(
                     )
                     time.sleep(0.6)
                     obs, info = env.reset()
+                    hx = model.initial_hidden(1, device) if model.use_gru else None
                     passive_streak = 0
                     repeat_attack_streak = 0
                     blocked_streak = 0
                     block_streak = 0
-                    block_commit_steps = 0
+                    guard_assist_steps = 0
                     preferred_block = FightAction.BLOCK_HIGH
                     counter_punish_next = False
                     last_attack = None
@@ -403,11 +412,12 @@ def run_live_agent(
                     controller.release_all()
                     time.sleep(0.2)
                     obs, info = env.reset()
+                    hx = model.initial_hidden(1, device) if model.use_gru else None
                     passive_streak = 0
                     repeat_attack_streak = 0
                     blocked_streak = 0
                     block_streak = 0
-                    block_commit_steps = 0
+                    guard_assist_steps = 0
                     preferred_block = FightAction.BLOCK_HIGH
                     counter_punish_next = False
                     last_attack = None
@@ -417,24 +427,17 @@ def run_live_agent(
                     prev_p2_hp = float(info["hud"].p2_hp)
                     continue
 
-                est_dist = 0.28
-                if frame is not None and hud.match_phase == MatchPhase.FIGHTING:
-                    fast_facing, est_dist = estimate_fighter_positions(
-                        frame, current_facing=env._facing
-                    )
-                    if fast_facing != env._facing:
-                        env.set_facing(fast_facing)
-                    if not saved_first_fight_img or steps_run % 120 == 0:
-                        _save_overlay_png_async(frame, env, log_root / "last_fight_overlay.png")
-                        saved_first_fight_img = True
+                track_state: FighterTrackState | None = info.get("track")
+                est_dist = track_state.dist if track_state is not None else 0.28
+                if frame is not None and hud.match_phase == MatchPhase.FIGHTING and (
+                    not saved_first_fight_img or steps_run % 120 == 0
+                ):
+                    _save_overlay_png_async(frame, env, log_root / "last_fight_overlay.png")
+                    saved_first_fight_img = True
 
                 advice = coach.latest_advice
                 if advice.timestamp > last_coach_ts:
                     last_coach_ts = advice.timestamp
-                    if advice.p1_side == "left":
-                        env.set_facing("right")
-                    elif advice.p1_side == "right":
-                        env.set_facing("left")
                     thoughts_entry = {
                         "step": steps_run,
                         "facing": env._facing,
@@ -442,6 +445,7 @@ def run_live_agent(
                         "p1_hp": round(float(hud.p1_hp), 3),
                         "p2_hp": round(float(hud.p2_hp), 3),
                         "p1_mtr": round(float(hud.p1_meter), 3),
+                        "p1_def": round(float(hud.p1_def_meter), 3),
                         "hit_rate": round(tracker.hit_rate, 3),
                         "opp_block_rate": round(tracker.opp_block_rate, 3),
                         "p1_side": advice.p1_side,
@@ -464,7 +468,7 @@ def run_live_agent(
                 elif cfg.ollama.enabled:
                     win_rate = (wins / matches) if matches > 0 else 0.5
                     summary = (
-                        f"RecentActions=[{', '.join(recent_actions)}], "
+                        f"Dist={est_dist:.2f}, RecentActions=[{', '.join(recent_actions)}], "
                         f"{tracker.coach_summary()}"
                     )
                     coach.request_async(
@@ -487,6 +491,7 @@ def run_live_agent(
                     model.num_actions,
                     p1_hp=float(hud.p1_hp),
                     p1_meter=float(hud.p1_meter),
+                    p1_def_meter=float(hud.p1_def_meter),
                 )
                 bias_vec += 5.0 * tracker.ema_vector()
                 guard_break_active = blocked_streak >= 2 or tracker.opp_block_rate >= 0.72
@@ -498,18 +503,16 @@ def run_live_agent(
                     if 0 <= pun_atk < model.num_actions:
                         bias_vec[pun_atk] -= 1.8
 
-                if hud.p1_meter < 0.35 and int(FightAction.ROLL_ESCAPE) < model.num_actions:
-                    bias_vec[int(FightAction.ROLL_ESCAPE)] -= 2.0
                 if (
                     active_stance in {"rushdown", "mixup_throw", "finish_him", "aggressive"}
-                    and block_commit_steps == 0
+                    and guard_assist_steps == 0
                 ):
                     for blk in (FightAction.BLOCK_LOW, FightAction.BLOCK_HIGH):
                         if int(blk) < model.num_actions:
                             bias_vec[int(blk)] -= 0.9
 
                 if combo_follow_steps > 0:
-                    # Cycle #23 hit-confirm extenders WITHOUT Spear Amp knockdown whiff
+                    # Hit-confirm extenders without Spear Amp knockdown whiff
                     for act, boost in (
                         (FightAction.COMBO_212, 2.6),
                         (FightAction.COMBO_112, 3.0),
@@ -520,7 +523,7 @@ def run_live_agent(
                             bias_vec[int(act)] += boost
                     combo_follow_steps -= 1
                 else:
-                    # Keep 13f High 212 strictly as a hit-confirm combo extender (avoids -70% neutral duck)
+                    # Keep 13f High 212 strictly as a hit-confirm combo extender (avoids neutral duck)
                     if int(FightAction.COMBO_212) < model.num_actions:
                         bias_vec[int(FightAction.COMBO_212)] -= 1.4
 
@@ -534,6 +537,13 @@ def run_live_agent(
                         bias_vec[int(FightAction.LOW_MIXUP)] += 1.6
                         bias_vec[int(FightAction.JUMPKICK_COMBO)] += 1.6
 
+                if guard_assist_steps > 0 and int(preferred_block) < model.num_actions:
+                    # Soft logit boost preserves genuine policy log_prob/value for PPO
+                    bias_vec[int(preferred_block)] += 2.4
+                    guard_assist_steps -= 1
+                    if guard_assist_steps == 0:
+                        counter_punish_next = True
+
                 forbidden_list: list[int] = [
                     int(FightAction.IDLE),
                     int(FightAction.CROUCH),
@@ -541,36 +551,43 @@ def run_live_agent(
                 ]
                 if hud.p1_hp > 0.31 or est_dist > 0.32 or combo_follow_steps == 0:
                     forbidden_list.append(int(FightAction.FATAL_BLOW))
+                if hud.p1_def_meter < 0.35 and int(FightAction.ROLL_ESCAPE) < model.num_actions:
+                    forbidden_list.append(int(FightAction.ROLL_ESCAPE))
                 if last_attack is not None and repeat_attack_streak >= max_repeat_attack:
                     forbidden_list.append(last_attack)
-                if block_streak >= 1 and block_commit_steps == 0 and active_stance != "defensive":
+                if block_streak >= 1 and guard_assist_steps == 0 and active_stance != "defensive":
                     forbidden_list.extend(
                         [int(FightAction.BLOCK_LOW), int(FightAction.BLOCK_HIGH)]
                     )
                     counter_punish_next = True
+                if anti_stall_steps > 0 and passive_streak >= anti_stall_steps:
+                    # Mask passive moves directly before model.act() so action & log_prob stay on-policy
+                    forbidden_list.extend(int(a) for a in PASSIVE_ACTIONS)
+                    forbidden_list.extend([int(FightAction.BLOCK_LOW), int(FightAction.BLOCK_HIGH)])
 
-                if block_commit_steps > 0:
-                    # Hold adaptive guard across full enemy string, then fire 7f counter-attack
-                    action = int(preferred_block)
-                    log_prob = -1.0
-                    value = 0.0
-                    block_commit_steps -= 1
-                    if block_commit_steps == 0:
-                        counter_punish_next = True
-                else:
-                    block_commit_steps = 0
-                    action, log_prob, value = model.act(
-                        obs,
-                        device=device,
-                        telemetry=telemetry,
-                        deterministic=deterministic,
-                        exploration_eps=cfg.training.exploration_eps if online_learn else 0.0,
-                        action_bias=bias_vec,
-                        forbidden_actions=tuple(forbidden_list),
-                        temperature=temperature,
-                        logit_clip=2.5,
-                    )
-                    counter_punish_next = False
+                valid_mask = np.ones(model.num_actions, dtype=bool)
+                for f_idx in forbidden_list:
+                    if 0 <= f_idx < model.num_actions:
+                        valid_mask[f_idx] = False
+                if not valid_mask.any():
+                    valid_mask[int(FightAction.COMBO_112)] = True
+                    forbidden_list = []
+
+                hx_np = hx.squeeze(0).squeeze(0).detach().cpu().numpy() if hx is not None else None
+                action, log_prob, value, next_hx = model.act(  # type: ignore[misc]
+                    obs,
+                    device=device,
+                    telemetry=telemetry,
+                    deterministic=deterministic,
+                    exploration_eps=cfg.training.exploration_eps if online_learn else 0.0,
+                    action_bias=bias_vec,
+                    forbidden_actions=tuple(forbidden_list),
+                    temperature=temperature,
+                    logit_clip=2.5,
+                    hx=hx,
+                    return_hx=True,
+                )
+                counter_punish_next = False
 
                 act_enum = FightAction(action)
                 if act_enum in {FightAction.BLOCK_LOW, FightAction.BLOCK_HIGH}:
@@ -585,14 +602,6 @@ def run_live_agent(
                     passive_streak += 1
                     repeat_attack_streak = 0
                     last_attack = None
-                    if anti_stall_steps > 0 and passive_streak >= anti_stall_steps:
-                        candidates = [
-                            int(a) for a in _ANTI_STALL_ATTACKS if int(a) not in recent_attacks
-                        ] or [int(a) for a in _ANTI_STALL_ATTACKS]
-                        action = int(rng.choice(candidates))
-                        act_enum = FightAction(action)
-                        passive_streak = 0
-                        block_streak = 0
                 else:
                     passive_streak = 0
                     if act_enum in OFFENSIVE_ACTIONS:
@@ -657,7 +666,7 @@ def run_live_agent(
                         preferred_block = FightAction.BLOCK_LOW
                     else:
                         preferred_block = FightAction.BLOCK_HIGH
-                    block_commit_steps = 2
+                    guard_assist_steps = 2
                     if act_enum in OFFENSIVE_ACTIONS or act_enum == FightAction.JUMP_FORWARD:
                         recent_punished.append(action)
                     print(
@@ -727,23 +736,47 @@ def run_live_agent(
                     prev_p2_hp = next_p2
 
                 done = terminated or truncated
+                hx = next_hx if not done else (model.initial_hidden(1, device) if model.use_gru else None)
                 if (
                     buf is not None
                     and optimizer is not None
                     and (hud.match_phase == MatchPhase.FIGHTING or done)
                 ):
-                    buf.add(obs, telemetry, action, log_prob, reward, done, value)
+                    buf.add(
+                        obs,
+                        telemetry,
+                        action,
+                        log_prob,
+                        reward,
+                        done,
+                        value,
+                        action_mask=valid_mask,
+                        action_bias=bias_vec,
+                        hidden_state=hx_np,
+                    )
                     rollout_reward_sum += reward
                     if buf.ptr >= online_rollout_steps:
                         next_tel = next_info.get(
                             "telemetry", np.zeros(TELEMETRY_DIM, dtype=np.float32)
                         )
                         _, _, last_val = model.act(
-                            next_obs, device=device, telemetry=next_tel, deterministic=True
+                            next_obs,
+                            device=device,
+                            telemetry=next_tel,
+                            deterministic=True,
+                            hx=hx,
                         )
                         adv, ret = buf.compute_gae(last_val, cfg.training.gamma, cfg.training.gae_lambda)
                         p_loss, v_loss, ent = run_ppo_update(
-                            model, optimizer, device, cfg.training, buf, adv, ret
+                            model,
+                            optimizer,
+                            device,
+                            cfg.training,
+                            buf,
+                            adv,
+                            ret,
+                            logit_clip=2.5,
+                            temperature=temperature,
                         )
                         ppo_updates += 1
                         temperature = max(1.25, temperature * 0.96)
@@ -796,6 +829,7 @@ def run_live_agent(
                             "p1_hp": round(float(next_hud.p1_hp), 3),
                             "p2_hp": round(float(next_hud.p2_hp), 3),
                             "p1_mtr": round(float(next_hud.p1_meter), 3),
+                            "p1_def": round(float(next_hud.p1_def_meter), 3),
                             "action": act_enum.name,
                             "dmg_dealt": round(dmg_dealt, 3),
                             "dmg_taken": round(dmg_taken, 3),
@@ -861,11 +895,12 @@ def run_live_agent(
                     clean_bar_dmg_taken = 0.0
                     tracker.save_report(log_root / "opponent_study.json")
                     obs, info = env.reset()
+                    hx = model.initial_hidden(1, device) if model.use_gru else None
                     passive_streak = 0
                     repeat_attack_streak = 0
                     blocked_streak = 0
                     block_streak = 0
-                    block_commit_steps = 0
+                    guard_assist_steps = 0
                     preferred_block = FightAction.BLOCK_HIGH
                     counter_punish_next = False
                     last_attack = None

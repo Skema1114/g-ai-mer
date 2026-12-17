@@ -50,6 +50,8 @@ def load_profile(name_or_path: str | Path) -> GameProfile:
         p2_health=_parse_bar(raw["p2_health"]),
         p1_meter=_parse_bar(raw["p1_meter"]) if raw.get("p1_meter") else None,
         p2_meter=_parse_bar(raw["p2_meter"]) if raw.get("p2_meter") else None,
+        p1_def_meter=_parse_bar(raw["p1_def_meter"]) if raw.get("p1_def_meter") else None,
+        p2_def_meter=_parse_bar(raw["p2_def_meter"]) if raw.get("p2_def_meter") else None,
         timer_roi=_parse_roi(raw["timer_roi"]) if raw.get("timer_roi") else None,
         center_banner_roi=_parse_roi(raw["center_banner_roi"])
         if raw.get("center_banner_roi")

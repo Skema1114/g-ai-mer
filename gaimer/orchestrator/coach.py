@@ -245,8 +245,9 @@ def get_strategy_bias_vector(
     num_actions: int,
     p1_hp: float = 1.0,
     p1_meter: float = 0.0,
+    p1_def_meter: float = 0.0,
 ) -> np.ndarray:
-    """Build an additive logit bias vector aligned with strategy, Fatal Blow, and meter."""
+    """Build an additive logit bias vector aligned with strategy, Fatal Blow, and meters."""
     bias = np.zeros(num_actions, dtype=np.float32)
     mapping = STRATEGY_ACTION_BIAS.get(stance)
     if mapping:
@@ -259,7 +260,7 @@ def get_strategy_bias_vector(
         bias[int(FightAction.FATAL_BLOW)] = max(bias[int(FightAction.FATAL_BLOW)], 2.6)
     elif int(FightAction.FATAL_BLOW) < num_actions:
         bias[int(FightAction.FATAL_BLOW)] = -1.5
-    # Boost Hell Port Amp (50% live hit rate) when meter >= 0.45, plus Spear Amp for Zoning
+    # Boost Hell Port Amp / Spear Amp when offensive meter >= 0.45
     if p1_meter >= 0.45:
         for amp_act, boost in (
             (FightAction.HELLPORT_AMP_COMBO, 1.4),
@@ -267,6 +268,12 @@ def get_strategy_bias_vector(
         ):
             if int(amp_act) < num_actions:
                 bias[int(amp_act)] += boost
+    # Boost defensive Roll Escape only when horizontal defensive bar >= 0.40
+    if int(FightAction.ROLL_ESCAPE) < num_actions:
+        if p1_def_meter >= 0.40:
+            bias[int(FightAction.ROLL_ESCAPE)] += 0.8
+        else:
+            bias[int(FightAction.ROLL_ESCAPE)] -= 2.0
     return bias
 
 
@@ -353,9 +360,9 @@ class OllamaTacticalCoach:
         extra = f", {recent_summary}" if recent_summary else ""
         prompt = (
             f"Telemetry: P1_HP={hud.p1_hp * 100:.0f}%, P2_HP={hud.p2_hp * 100:.0f}%, "
-            f"P1_Meter={hud.p1_meter * 100:.0f}%, P2_Meter={hud.p2_meter * 100:.0f}%, "
+            f"P1_OffMeter={hud.p1_meter * 100:.0f}%, P1_DefMeter={hud.p1_def_meter * 100:.0f}%, "
             f"Phase={hud.match_phase.value}, Recent WinRate={win_rate:.0%}{extra}. "
-            "Which Scorpion strategy should P1 adopt next to maximize combo damage and finish fast?"
+            "Which Scorpion strategy should P1 adopt next to counter opponent habits and maximize damage?"
         )
         try:
             try:

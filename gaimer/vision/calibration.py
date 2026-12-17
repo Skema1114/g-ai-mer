@@ -44,6 +44,10 @@ def render_calibration_overlay(rgb_frame: np.ndarray, profile: GameProfile) -> n
         _draw_roi(canvas, profile.p1_meter.roi, f"P1 MTR: {state.p1_meter:.2f}", (235, 180, 40))
     if profile.p2_meter:
         _draw_roi(canvas, profile.p2_meter.roi, f"P2 MTR: {state.p2_meter:.2f}", (235, 180, 40))
+    if profile.p1_def_meter:
+        _draw_roi(canvas, profile.p1_def_meter.roi, f"P1 DEF: {state.p1_def_meter:.2f}", (235, 130, 235))
+    if profile.p2_def_meter:
+        _draw_roi(canvas, profile.p2_def_meter.roi, f"P2 DEF: {state.p2_def_meter:.2f}", (235, 130, 235))
     if profile.timer_roi:
         _draw_roi(canvas, profile.timer_roi, "TIMER", (255, 255, 255))
     if profile.center_banner_roi:
@@ -73,6 +77,10 @@ def save_calibration_masks(
         specs.append(("p1_meter", profile.p1_meter))
     if profile.p2_meter:
         specs.append(("p2_meter", profile.p2_meter))
+    if profile.p1_def_meter:
+        specs.append(("p1_def_meter", profile.p1_def_meter))
+    if profile.p2_def_meter:
+        specs.append(("p2_def_meter", profile.p2_def_meter))
 
     saved: list[Path] = []
     for name, spec in specs:

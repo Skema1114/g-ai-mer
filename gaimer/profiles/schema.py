@@ -61,5 +61,7 @@ class GameProfile:
     p2_health: BarSpec
     p1_meter: BarSpec | None = None
     p2_meter: BarSpec | None = None
+    p1_def_meter: BarSpec | None = None
+    p2_def_meter: BarSpec | None = None
     timer_roi: NormalizedROI | None = None
     center_banner_roi: NormalizedROI | None = None

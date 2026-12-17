@@ -2,6 +2,8 @@
 
 from gaimer.vision.calibration import render_calibration_overlay, save_calibration_masks
 from gaimer.vision.hud import (
+    FighterTracker,
+    FighterTrackState,
     HudAnalyzer,
     HudState,
     MatchPhase,
@@ -12,6 +14,8 @@ from gaimer.vision.hud import (
 )
 
 __all__ = [
+    "FighterTrackState",
+    "FighterTracker",
     "HudAnalyzer",
     "HudState",
     "MatchPhase",

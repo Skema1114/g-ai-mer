@@ -133,3 +133,122 @@ def test_save_calibration_masks_exports_pngs(tmp_path: Path) -> None:
     saved = save_calibration_masks(sim.render_rgb(), sim.profile, tmp_path / "masks")
     assert len(saved) == 4
     assert all(p.exists() for p in saved)
+
+
+def test_hud_analyzer_holds_transient_hp_occlusion_and_reads_def_meter() -> None:
+    from gaimer.vision import HudAnalyzer, MatchPhase
+
+    mk11 = load_profile("mk11")
+    assert mk11.p1_def_meter is not None
+    assert mk11.p2_def_meter is not None
+
+    analyzer = HudAnalyzer(mk11, ko_confirm_frames=5, ko_hp_threshold=0.008)
+    h, w = 360, 640
+
+    def _paint(p1_ratio: float, p2_ratio: float, def_ratio: float = 0.5) -> np.ndarray:
+        frame = np.zeros((h, w, 3), dtype=np.uint8)
+        for spec, ratio in (
+            (mk11.p1_health, p1_ratio),
+            (mk11.p2_health, p2_ratio),
+            (mk11.p1_def_meter, def_ratio),
+        ):
+            assert spec is not None
+            x1, y1, x2, y2 = spec.roi.to_pixels(w, h)
+            fw = max(0, round((x2 - x1) * ratio))
+            if fw > 0:
+                frame[y1:y2, x1 : x1 + fw] = (235, 195, 30)
+        return frame
+
+    s0 = analyzer.analyze(_paint(0.90, 0.85, 0.65))
+    assert s0.match_phase == MatchPhase.FIGHTING
+    assert s0.p1_def_meter > 0.55
+
+    # Single-frame >25% occlusion (e.g. 0.85 -> 0.12) should be held at 0.85
+    s1 = analyzer.analyze(_paint(0.90, 0.12, 0.65))
+    assert s1.match_phase == MatchPhase.FIGHTING
+    assert s1.p2_hp == pytest.approx(0.85, abs=0.05)
+
+    # Recovery frame back to 0.82 should stay smooth with zero false heal/damage
+    s2 = analyzer.analyze(_paint(0.90, 0.82, 0.65))
+    assert s2.p2_hp == pytest.approx(0.82, abs=0.05)
+
+
+def test_fighter_tracker_hysteresis_and_jump_crop() -> None:
+    from gaimer.vision import FighterTracker
+
+    tracker = FighterTracker(initial_facing="right", facing_confirm_frames=2)
+    f1 = np.zeros((360, 640, 3), dtype=np.uint8)
+    # P1 jumping high (y=90..150, i.e. 0.25..0.41) on left, P2 blue on right
+    f1[90:150, 90:150] = (230, 195, 25)
+    f1[160:260, 440:510] = (40, 130, 235)
+    st1 = tracker.update(f1)
+    assert st1.facing == "right"
+    assert st1.dist > 0.35
+
+    # 1-frame side flip noise should NOT flip facing because confirm_frames=2
+    f_noise = np.zeros((360, 640, 3), dtype=np.uint8)
+    f_noise[150:250, 460:530] = (230, 195, 25)
+    f_noise[150:250, 100:160] = (40, 130, 235)
+    st_noise = tracker.update(f_noise)
+    assert st_noise.facing == "right"
+
+    # 2nd consecutive frame confirms genuine side switch
+    st_flip = tracker.update(f_noise)
+    assert st_flip.facing == "left"
+
+
+def test_legacy_checkpoint_upgrades_to_gru_and_14dim(tmp_path: Path) -> None:
+    legacy = FighterActorCritic(
+        in_channels=4, num_actions=len(FightAction), telemetry_dim=6, use_gru=False
+    )
+    obs = np.zeros((4, 90, 160), dtype=np.uint8)
+    tel6 = np.array([0.9, 0.7, 0.5, 0.2, 0.1, 1.0], dtype=np.float32)
+    with torch.no_grad():
+        legacy_logits, _ = legacy.forward(
+            torch.from_numpy(obs).unsqueeze(0), torch.from_numpy(tel6).unsqueeze(0)
+        )
+
+    ckpt_path = save_checkpoint(tmp_path / "legacy.pt", legacy, metadata={"rollout_reward": 40.08})
+    upgraded, meta = load_checkpoint(ckpt_path, device="cpu")
+    assert upgraded.use_gru is True
+    assert upgraded.telemetry_dim == TELEMETRY_DIM
+    assert meta["rollout_reward"] == pytest.approx(40.08)
+
+    tel14 = np.zeros(TELEMETRY_DIM, dtype=np.float32)
+    tel14[:6] = tel6
+    tel14[8] = 0.25  # est_dist
+    with torch.no_grad():
+        up_logits, _ = upgraded.forward(
+            torch.from_numpy(obs).unsqueeze(0), torch.from_numpy(tel14).unsqueeze(0)
+        )
+    # Upgraded policy stays close to legacy policy at step 0 before online PPO adapts GRU/new sensors
+    assert torch.allclose(legacy_logits, up_logits, atol=0.35)
+
+
+def test_async_input_cancel_and_reward_punish_window() -> None:
+    import time
+
+    from gaimer.env.reward import RewardCalculator
+    from gaimer.input import DryRunInputController
+    from gaimer.vision import HudState, MatchPhase
+
+    ctrl = DryRunInputController(sleep=True)
+    ctrl.execute_async(FightAction.SPEAR_AMP_COMBO, facing="right")
+    time.sleep(0.015)
+    # Interrupting with BLOCK_HIGH must cancel pending macro steps immediately
+    t0 = time.monotonic()
+    ctrl.execute_async(FightAction.BLOCK_HIGH, facing="right")
+    elapsed = time.monotonic() - t0
+    assert elapsed < 0.08
+    ctrl.close()
+
+    cfg = load_config("configs/mk11_windows.yaml")
+    calc = RewardCalculator(cfg.reward)
+    h1 = HudState(1.0, 1.0, 0.5, 0.0, MatchPhase.FIGHTING, 0.0)
+    h_chip = HudState(0.99, 1.0, 0.5, 0.0, MatchPhase.FIGHTING, 0.1)
+    h_punish = HudState(0.99, 0.85, 0.5, 0.0, MatchPhase.FIGHTING, 0.2)
+    calc.compute(h1, h_chip, FightAction.BLOCK_HIGH)
+    r_punish = calc.compute(h_chip, h_punish, FightAction.COMBO_112)
+    calc.reset()
+    r_plain = calc.compute(h_chip, h_punish, FightAction.COMBO_112)
+    assert r_punish > r_plain

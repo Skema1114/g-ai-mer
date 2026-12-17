@@ -3,7 +3,7 @@ steam_app_id: "976310"
 
 capture:
   backend: dxcam
-  target_fps: 30
+  target_fps: 60
   window_title: "Mortal Kombat 11"
   monitor_index: 1
   obs_width: 160
@@ -12,7 +12,7 @@ capture:
 
 input:
   backend: vgamepad
-  action_repeat_frames: 2
+  action_repeat_frames: 1
   default_hold_ms: 40
   default_facing: right
 
@@ -23,7 +23,7 @@ training:
   gae_lambda: 0.95
   clip_eps: 0.2
   ppo_epochs: 4
-  batch_size: 32
+  batch_size: 64
   rollout_steps: 256
   ent_coef: 0.10
   exploration_eps: 0.10
@@ -50,4 +50,4 @@ ollama:
   vision_model: "huihui_ai/qwen3.5-abliterated:9b"
   text_model: "qwen2.5:7b"
   timeout_sec: 60.0
-  coach_interval_sec: 4.0
+  coach_interval_sec: 10.0

@@ -19,7 +19,11 @@ from gaimer.input.win_keyboard import DEFAULT_MK11_KEYMAP
 from gaimer.orchestrator.opponent import OpponentTracker
 from gaimer.profiles import GameProfile, load_profile
 from gaimer.training.recorder import EpisodeRecorder
-from gaimer.vision.hud import HudAnalyzer, MatchPhase, estimate_fighter_positions
+from gaimer.vision.hud import (
+    FighterTracker,
+    HudAnalyzer,
+    MatchPhase,
+)
 
 _WIN_VK_CODES: dict[str, int] = {
     "w": 0x57,
@@ -222,13 +226,15 @@ def record_live_session(
     study_path = log_root / "human_study.json"
 
     tracker = OpponentTracker(num_actions=len(FightAction))
+    fighter_tracker = FighterTracker(initial_facing=cfg.input.default_facing)
     step_dt = cfg.input.action_repeat_frames / max(1, cfg.capture.target_fps)
     rgb = capture.grab()
     prev_hud = hud_analyzer.analyze(rgb)
     obs = stacker.reset(rgb)
     last_action = int(FightAction.IDLE)
-    facing = cfg.input.default_facing
-    est_dist = 0.28
+    track = fighter_tracker.update(rgb)
+    facing = track.facing
+    est_dist = track.dist
     recorded_steps = 0
 
     with jsonl_path.open("w", encoding="utf-8") as log_fh, archive_path.open(
@@ -239,9 +245,18 @@ def record_live_session(
                 t0 = time.monotonic()
                 buttons = button_poller()
                 if prev_hud.match_phase == MatchPhase.FIGHTING:
-                    facing, est_dist = estimate_fighter_positions(rgb, current_facing=facing)
+                    track = fighter_tracker.update(rgb)
+                    facing = track.facing
+                    est_dist = track.dist
                 action = buttons_to_action(buttons, facing=facing)
-                telemetry = build_telemetry_vector(prev_hud, last_action, facing)
+                telemetry = build_telemetry_vector(
+                    prev_hud,
+                    last_action,
+                    facing,
+                    est_dist=track.dist,
+                    delta_dist=track.delta_dist,
+                    in_corner=track.in_corner,
+                )
 
                 elapsed = time.monotonic() - t0
                 if step_dt - elapsed > 0:

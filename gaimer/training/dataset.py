@@ -29,7 +29,13 @@ class DemoDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]):
                 obs_list.append(obs_arr)
                 act_list.append(data["actions"])
                 if "telemetry" in data:
-                    tel_list.append(data["telemetry"])
+                    tel_arr = data["telemetry"].astype(np.float32, copy=False)
+                    if tel_arr.shape[1] < TELEMETRY_DIM:
+                        pad = np.zeros((tel_arr.shape[0], TELEMETRY_DIM - tel_arr.shape[1]), dtype=np.float32)
+                        tel_arr = np.concatenate([tel_arr, pad], axis=1)
+                    elif tel_arr.shape[1] > TELEMETRY_DIM:
+                        tel_arr = tel_arr[:, :TELEMETRY_DIM]
+                    tel_list.append(tel_arr)
                 else:
                     tel_list.append(np.zeros((obs_arr.shape[0], TELEMETRY_DIM), dtype=np.float32))
 
