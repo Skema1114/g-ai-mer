@@ -118,10 +118,10 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Espaçamento Dinâmico (`_apply_distance_bias`):**
-  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames), `LOW_MIXUP` (`F+4,2,3`), `COMBO_212` (`2,1,2`, "Banido"), `UPPERCUT` (`D+2`) e `OVERHEAD_STRIKE` (`B+2` rotacionado, picos de `29%`).
-  - Médio alcance (`0.21..0.34`): pressão contínua com `LOW_MIXUP`, `COMBO_112`, `COMBO_212`, `UPPERCUT` e `OVERHEAD_STRIKE`.
-  - Longo alcance (`>0.34`): aproximação aérea via `JUMP_FORWARD` (`>0.36`), `JUMPKICK_COMBO` (`>0.42`) e `HELLPORT_AMP_COMBO` (`>0.54`).
-  - `FATAL_BLOW` (`LT+RT`) restrito a hit-confirm / contra-ataque quando `P1_HP <= 31%` e `dist <= 0.34`.
+  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `OVERHEAD_STRIKE` (`B+2`), `BACK_KICK` (`B+3`) e `COMBO_212` (`2,1,2`, "Banido") reservado para hit-confirm.
+  - Médio alcance (`0.21..0.34`): pressão contínua com `LOW_MIXUP`, `COMBO_112`, `UPPERCUT`, `OVERHEAD_STRIKE`, `BACK_KICK` e `FRONT_KICK` (com `WALK_FORWARD` desprotegido suprimido).
+  - Longo alcance (`>0.34`): `JUMPKICK_COMBO` (`>0.41`), `SPECIAL_PROJECTILE` (`>0.48`), `JUMP_FORWARD` controlado (`>0.40`) e `HELLPORT_AMP_COMBO` (`>0.56`).
+  - `FATAL_BLOW` (`LT+RT`) restrito exclusivamente a hit-confirm real (`combo_follow_steps > 0`) com `P1_HP <= 31%` e `dist <= 0.32`.
 - **Bloqueio Reativo de Strings & Anti-Tartaruga:**
   - Alterna entre `BLOCK_HIGH` e `BLOCK_LOW` sustentando 2 passos contínuos (`block_commit_steps = 2`) ao absorver pressão e proíbe mais de 2 bloqueios passivos seguidos (`block_streak >= 2`), disparando contra-ataque `COMBO_112` / `COMBO_212` / `LOW_MIXUP`.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
