@@ -118,13 +118,13 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Rotação Anti-*Bloqueio Perfeito*:**
-  - Memória `recent_attacks(maxlen=8)` e `recent_punished(maxlen=3)` mantém a entropia alta (`~2.1–2.5`) rodando 7 ferramentas equilibradas para impedir *Bloqueio Perfeito* da CPU Muito Difícil:
-  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7f), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `COMBO_212` (`2,1,2`, "Banido"), `COMBO_B14` (`B+1,4,1`) e `OVERHEAD_STRIKE` (`B+2` surpresa).
-  - Médio alcance (`0.21..0.34`): rotação equilibrada entre `COMBO_112`, `LOW_MIXUP`, `UPPERCUT`, `COMBO_B14`, `COMBO_212` e `OVERHEAD_STRIKE` (com `BACK_KICK`, `SPEAR` e `WALK_FORWARD` cru suprimidos).
+  - Memória `recent_attacks(maxlen=8)` e `recent_punished(maxlen=3)` mantém a entropia alta (`~2.0–2.5`) rodando 7 ferramentas equilibradas para impedir *Bloqueio Perfeito* da CPU Muito Difícil:
+  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7f), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `COMBO_212` (`2,1,2`, "Banido"), `FRONT_KICK` (`3`) e `OVERHEAD_STRIKE` (`B+2` surpresa).
+  - Médio alcance (`0.21..0.34`): rotação equilibrada entre `COMBO_112`, `LOW_MIXUP`, `UPPERCUT`, `COMBO_212`, `FRONT_KICK`, `COMBO_F34` leve e `OVERHEAD_STRIKE` (com `COMBO_B14`, `BACK_KICK`, `ROLL_ESCAPE`, `SPEAR` e `WALK_FORWARD` cru suprimidos).
   - Longo alcance (`>0.34`): `JUMPKICK_COMBO` (`>0.40`), `JUMP_FORWARD` (`>0.40`) e `HELLPORT_AMP_COMBO` (`>0.55`).
   - `FATAL_BLOW` (`LT+RT`) restrito exclusivamente a hit-confirm real (`combo_follow_steps > 0`) com `P1_HP <= 31%` e `dist <= 0.32`.
-- **Bloqueio Reativo de Strings & Anti-Tartaruga:**
-  - Alterna entre `BLOCK_HIGH` e `BLOCK_LOW` sustentando 2 passos contínuos (`block_commit_steps = 2`) ao absorver pressão e proíbe mais de 2 bloqueios passivos seguidos (`block_streak >= 2`), disparando contra-ataque `COMBO_112` / `COMBO_212` / `LOW_MIXUP`.
+- **Guarda Alta Padrão (`BLOCK_HIGH`) com Adaptação Rápida:**
+  - `preferred_block = BLOCK_HIGH` por padrão (`0,28%`/bloqueio vs `0,60%` da guarda baixa contra Overheads `F+2` / `B+3,2` do Sub-Zero), alternando automaticamente para `BLOCK_LOW` por 2 passos contínuos ao sofrer ataques baixos (*Slide*) antes de contra-atacar.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
   - Se o jogo entrar em tela de Pause, Lista de Golpes ou pós-luta (`MatchPhase.MENU`), combina o modelo de visão (`start`/`bk`/`fk`) com um ciclo determinístico (`Start` -> `bk` Bolinha/B -> `Esc` -> `fk` A/X) até retornar ao combate.
 - **Telemetria, Estudo do Oponente e Registro de Flawless com Horário:**
