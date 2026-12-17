@@ -1,0 +1,262 @@
+{
+  "total_attacks": 770,
+  "total_hits": 130,
+  "hit_rate": 0.169,
+  "opp_block_rate": 0.831,
+  "diagnosis": "CPU fecha guarda e contra-ataca pesado -> usar LOW_MIXUP, COMBO_112 (7f), OVERHEAD_STRIKE e BLOCK_LOW/HIGH adaptativo",
+  "top_moves": [
+    {
+      "action": "THROW",
+      "ema": 0.2078,
+      "hits": 2,
+      "attempts": 5
+    },
+    {
+      "action": "COMBO_212",
+      "ema": 0.1885,
+      "hits": 3,
+      "attempts": 7
+    },
+    {
+      "action": "FRONT_KICK",
+      "ema": 0.0497,
+      "hits": 5,
+      "attempts": 37
+    },
+    {
+      "action": "OVERHEAD_STRIKE",
+      "ema": 0.0079,
+      "hits": 4,
+      "attempts": 48
+    },
+    {
+      "action": "FRONT_PUNCH",
+      "ema": 0.0079,
+      "hits": 3,
+      "attempts": 26
+    }
+  ],
+  "punished_moves": [
+    {
+      "action": "COMBO_B14",
+      "ema": -0.044,
+      "dmg_taken": 0.124,
+      "attempts": 9
+    },
+    {
+      "action": "COMBO_F34",
+      "ema": -0.0412,
+      "dmg_taken": 0.101,
+      "attempts": 5
+    },
+    {
+      "action": "HELLPORT_AMP_COMBO",
+      "ema": -0.0388,
+      "dmg_taken": 0.347,
+      "attempts": 12
+    },
+    {
+      "action": "DASH_FORWARD",
+      "ema": -0.0361,
+      "dmg_taken": 0.08,
+      "attempts": 7
+    },
+    {
+      "action": "COMBO_112",
+      "ema": -0.0347,
+      "dmg_taken": 2.379,
+      "attempts": 129
+    }
+  ],
+  "moves": {
+    "WALK_FORWARD": {
+      "attempts": 13,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.034,
+      "ema_score": -0.0053
+    },
+    "WALK_BACK": {
+      "attempts": 7,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "JUMP_FORWARD": {
+      "attempts": 75,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.296,
+      "ema_score": -0.0023
+    },
+    "JUMP_BACK": {
+      "attempts": 9,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "BLOCK_HIGH": {
+      "attempts": 371,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 2.034,
+      "ema_score": -0.0056
+    },
+    "BLOCK_LOW": {
+      "attempts": 178,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 1.821,
+      "ema_score": -0.1155
+    },
+    "FRONT_PUNCH": {
+      "attempts": 26,
+      "hits": 3,
+      "dmg_dealt": 0.266,
+      "dmg_taken": 0.187,
+      "ema_score": 0.0079
+    },
+    "BACK_PUNCH": {
+      "attempts": 11,
+      "hits": 1,
+      "dmg_dealt": 0.046,
+      "dmg_taken": 0.076,
+      "ema_score": 0.0036
+    },
+    "FRONT_KICK": {
+      "attempts": 37,
+      "hits": 5,
+      "dmg_dealt": 0.792,
+      "dmg_taken": 0.228,
+      "ema_score": 0.0497
+    },
+    "BACK_KICK": {
+      "attempts": 29,
+      "hits": 2,
+      "dmg_dealt": 0.099,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0001
+    },
+    "UPPERCUT": {
+      "attempts": 11,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.012,
+      "ema_score": -0.0003
+    },
+    "SWEEP": {
+      "attempts": 4,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.063,
+      "ema_score": -0.0097
+    },
+    "THROW": {
+      "attempts": 5,
+      "hits": 2,
+      "dmg_dealt": 0.384,
+      "dmg_taken": 0.028,
+      "ema_score": 0.2078
+    },
+    "SPECIAL_PROJECTILE": {
+      "attempts": 5,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "FATAL_BLOW": {
+      "attempts": 7,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "COMBO_112": {
+      "attempts": 129,
+      "hits": 19,
+      "dmg_dealt": 1.639,
+      "dmg_taken": 2.379,
+      "ema_score": -0.0347
+    },
+    "COMBO_212": {
+      "attempts": 7,
+      "hits": 3,
+      "dmg_dealt": 0.425,
+      "dmg_taken": 0.159,
+      "ema_score": 0.1885
+    },
+    "COMBO_F34": {
+      "attempts": 5,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.101,
+      "ema_score": -0.0412
+    },
+    "COMBO_B14": {
+      "attempts": 9,
+      "hits": 3,
+      "dmg_dealt": 0.084,
+      "dmg_taken": 0.124,
+      "ema_score": -0.044
+    },
+    "LOW_MIXUP": {
+      "attempts": 308,
+      "hits": 64,
+      "dmg_dealt": 4.347,
+      "dmg_taken": 3.446,
+      "ema_score": -0.0241
+    },
+    "OVERHEAD_STRIKE": {
+      "attempts": 48,
+      "hits": 4,
+      "dmg_dealt": 0.646,
+      "dmg_taken": 0.504,
+      "ema_score": 0.0079
+    },
+    "TELEPORT_STRIKE": {
+      "attempts": 4,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "SPEAR_AMP_COMBO": {
+      "attempts": 4,
+      "hits": 2,
+      "dmg_dealt": 0.122,
+      "dmg_taken": 0.113,
+      "ema_score": 0.0059
+    },
+    "JUMPKICK_COMBO": {
+      "attempts": 109,
+      "hits": 18,
+      "dmg_dealt": 1.891,
+      "dmg_taken": 1.542,
+      "ema_score": -0.0003
+    },
+    "HELLPORT_AMP_COMBO": {
+      "attempts": 12,
+      "hits": 4,
+      "dmg_dealt": 0.263,
+      "dmg_taken": 0.347,
+      "ema_score": -0.0388
+    },
+    "ROLL_ESCAPE": {
+      "attempts": 6,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.0,
+      "ema_score": 0.0
+    },
+    "DASH_FORWARD": {
+      "attempts": 7,
+      "hits": 0,
+      "dmg_dealt": 0.0,
+      "dmg_taken": 0.08,
+      "ema_score": -0.0361
+    }
+  }
+}

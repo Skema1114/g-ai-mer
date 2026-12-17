@@ -12,18 +12,16 @@ venv/
 .ruff_cache/
 .mypy_cache/
 
-# Data, recordings, checkpoints, captures
+# Data, recordings, caches
 data/
 recordings/
-checkpoints/
-logs/
 *.npz
-*.pt
 *.pth
 *.onnx
 *.png
 *.jpg
 !docs/*.png
+!logs/*.png
 
 # OS / IDE
 .DS_Store
