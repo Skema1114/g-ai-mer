@@ -54,5 +54,9 @@ class DryRunInputController(InputController):
         if self._sleep:
             self._sleep_ms(duration_ms)
 
+    def _sleep_gap_ms(self, gap_ms: int) -> None:
+        if self._sleep:
+            self._sleep_ms(gap_ms)
+
     def release_all(self) -> None:
         super().release_all()

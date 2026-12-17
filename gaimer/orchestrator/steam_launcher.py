@@ -28,10 +28,12 @@ class MenuNavigator:
     """Uses an Ollama vision model to inspect non-fight screens and press menu keys."""
 
     _SYSTEM = (
-        "You inspect a Mortal Kombat 11 screenshot and decide ONE menu navigation action. "
-        'Reply strictly in JSON: {"screen": "<fight|rematch|character_select|main_menu|loading>", '
-        '"button": "<none|fk|up|down|left|right|start>"}. '
-        "Use 'fk' to confirm/rematch, 'none' if already fighting or loading."
+        "You inspect a Mortal Kombat 11 screenshot (English or Portuguese menus like "
+        "REPETIR/CONTINUAR or PAUSADO/RETOMAR/LISTA DE GOLPES) and decide ONE menu navigation action. "
+        'Reply strictly in JSON: {"screen": "<fight|paused|rematch|character_select|main_menu|loading>", '
+        '"button": "<none|fk|bk|up|down|left|right|start>"}. '
+        "Use 'start' to unpause PAUSADO/RETOMAR, 'bk' (B/Circle) to exit submenus like LISTA DE GOLPES, "
+        "'fk' (A/X) to confirm REPETIR/CONTINUAR, 'none' if already fighting or loading."
     )
 
     def __init__(self, client: OllamaClient, vision_model: str, controller: InputController) -> None:
@@ -49,6 +51,6 @@ class MenuNavigator:
         )
         screen = str(data.get("screen", "loading")).lower().strip()
         button = str(data.get("button", "none")).lower().strip()
-        if button in {"fk", "up", "down", "left", "right", "start"}:
+        if button in {"fk", "bk", "up", "down", "left", "right", "start"}:
             self.controller.press_raw((button,), duration_ms=90)
         return screen

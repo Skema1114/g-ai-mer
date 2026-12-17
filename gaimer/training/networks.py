@@ -90,6 +90,12 @@ class FighterActorCritic(nn.Module):
         device: torch.device,
         telemetry: np.ndarray | None = None,
         deterministic: bool = False,
+        exploration_eps: float = 0.0,
+        action_bias: np.ndarray | None = None,
+        forbidden_action: int | None = None,
+        temperature: float = 1.0,
+        forbidden_actions: tuple[int, ...] = (),
+        logit_clip: float | None = None,
     ) -> tuple[int, float, float]:
         """Select a single action from an observation array (C, H, W) and optional telemetry."""
         obs_t = torch.from_numpy(obs).unsqueeze(0).to(device=device, dtype=torch.float32) / 255.0
@@ -99,8 +105,31 @@ class FighterActorCritic(nn.Module):
             else None
         )
         logits, value = self.forward(obs_t, tel_t)
+        if logit_clip is not None:
+            logits = torch.clamp(logits, -float(logit_clip), float(logit_clip))
+        if temperature != 1.0:
+            logits = logits / max(0.1, float(temperature))
+        if action_bias is not None and action_bias.shape[0] == logits.shape[-1]:
+            logits = logits + torch.from_numpy(action_bias).unsqueeze(0).to(
+                device=device, dtype=logits.dtype
+            )
+        blocked_set = set(forbidden_actions)
+        if forbidden_action is not None:
+            blocked_set.add(forbidden_action)
+        if blocked_set:
+            logits = logits.clone()
+            for idx in blocked_set:
+                if 0 <= idx < logits.shape[-1]:
+                    logits[0, idx] = -1e9
         dist = Categorical(logits=logits)
-        action = torch.argmax(logits, dim=-1) if deterministic else dist.sample()
+        if deterministic:
+            action = torch.argmax(logits, dim=-1)
+        elif exploration_eps > 0.0 and float(torch.rand(1).item()) < exploration_eps:
+            choices = [i for i in range(self.num_actions) if i not in blocked_set]
+            picked = choices[int(torch.randint(0, len(choices), (1,)).item())]
+            action = torch.tensor([picked], device=device, dtype=torch.long)
+        else:
+            action = dist.sample()
         log_prob = dist.log_prob(action)
         return int(action.item()), float(log_prob.item()), float(value.item())
 

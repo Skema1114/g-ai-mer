@@ -15,7 +15,7 @@ from rich.console import Console
 from rich.table import Table
 
 from gaimer.capture import create_capture
-from gaimer.config import GaimerConfig, load_config
+from gaimer.config import CaptureConfig, GaimerConfig, load_config
 from gaimer.env import FightingGameEnv
 from gaimer.input import DryRunInputController, FightAction, create_input
 from gaimer.orchestrator import (
@@ -71,8 +71,24 @@ def doctor(config_path: str | None) -> None:
     if sys.platform == "win32":
         for pkg in ("dxcam", "vgamepad", "pydirectinput"):
             try:
-                __import__(pkg)
-                table.add_row(f"Windows ({pkg})", "OK", "installed")
+                mod = __import__(pkg)
+                detail = "installed"
+                status = "OK"
+                if pkg == "vgamepad":
+                    try:
+                        pad = mod.VX360Gamepad()
+                        del pad
+                        detail = "installed + ViGEmBus ready"
+                    except Exception as exc:  # noqa: BLE001
+                        status = "WARN"
+                        detail = f"ViGEmBus unavailable ({exc})"
+                elif pkg == "dxcam":
+                    try:
+                        info = mod.output_info().strip().splitlines()
+                        detail = f"installed ({len(info)} output(s))"
+                    except Exception as exc:  # noqa: BLE001
+                        logging.getLogger(__name__).debug("dxcam output_info failed: %s", exc)
+                table.add_row(f"Windows ({pkg})", status, detail)
             except ImportError:
                 table.add_row(f"Windows ({pkg})", "MISSING", "pip install -e '.[windows]'")
     else:
@@ -92,9 +108,21 @@ def doctor(config_path: str | None) -> None:
     ollama = OllamaClient(base_url=cfg.ollama.base_url, timeout_sec=3.0)
     models = ollama.list_models()
     if models:
-        table.add_row("Ollama", "ONLINE", ", ".join(models[:5]))
+        missing = [
+            m
+            for m in (cfg.ollama.vision_model, cfg.ollama.text_model)
+            if m and m not in models
+        ]
+        if cfg.ollama.enabled and missing:
+            table.add_row(
+                "Ollama",
+                "WARN (MODEL)",
+                f"Online, missing configured: {', '.join(missing)}",
+            )
+        else:
+            table.add_row("Ollama", "ONLINE", ", ".join(models[:5]))
     else:
-        table.add_row("Ollama", "OFFLINE/EMPTY", f"Checked {cfg.ollama.base_url}")
+        table.add_row("Ollama", "OFFLINE/EMPTY", f"Checked {cfg.ollama.base_url} (run: ollama serve)")
 
     console.print(table)
 
@@ -111,18 +139,33 @@ def sim_demo(config_path: str, episodes: int) -> None:
     env = FightingGameEnv(cfg=cfg, sim=sim)
     recorder = EpisodeRecorder(cfg.training.recordings_dir)
 
+    close_attacks = (
+        FightAction.COMBO_112,
+        FightAction.COMBO_212,
+        FightAction.COMBO_F34,
+        FightAction.COMBO_B14,
+        FightAction.LOW_MIXUP,
+        FightAction.OVERHEAD_STRIKE,
+        FightAction.UPPERCUT,
+        FightAction.SWEEP,
+        FightAction.THROW,
+        FightAction.FRONT_PUNCH,
+        FightAction.BACK_PUNCH,
+    )
     total_steps = 0
     for ep in range(1, episodes + 1):
         obs, info = env.reset(seed=ep)
         tel = info.get("telemetry")
         for step in range(200):
             dist = abs(sim.p1.x - sim.p2.x)
-            if dist > 0.16:
-                act = FightAction.WALK_FORWARD
-            elif step % 4 == 0:
-                act = FightAction.BLOCK_HIGH
+            if dist > 0.30 and step % 3 == 0:
+                act = FightAction.SPEAR_AMP_COMBO if step % 6 == 0 else FightAction.HELLPORT_AMP_COMBO
+            elif dist > 0.19:
+                act = FightAction.JUMPKICK_COMBO if step % 4 == 0 else FightAction.COMBO_F34
+            elif step % 7 == 0:
+                act = FightAction.BLOCK_LOW if step % 14 == 0 else FightAction.BLOCK_HIGH
             else:
-                act = FightAction.UPPERCUT if step % 3 == 0 else FightAction.BACK_PUNCH
+                act = close_attacks[(step + ep) % len(close_attacks)]
             next_obs, reward, terminated, truncated, step_info = env.step(act)
             recorder.add_step(obs, int(act), reward, terminated or truncated, telemetry=tel)
             obs = next_obs
@@ -214,7 +257,7 @@ def train_bc(config_path: str, epochs: int, out_path: str | None) -> None:
 
 @main.command("train-rl")
 @click.option("--config", "config_path", default="configs/mk11_windows.yaml")
-@click.option("--steps", default=10000, show_default=True)
+@click.option("--steps", default=5120, show_default=True)
 @click.option("--init-ckpt", default=None)
 def train_rl(config_path: str, steps: int, init_ckpt: str | None) -> None:
     """Train PPO directly against the configured live PC game (e.g. MK11)."""
@@ -226,6 +269,7 @@ def train_rl(config_path: str, steps: int, init_ckpt: str | None) -> None:
     controller = create_input(cfg.input)
 
     ollama_client = OllamaClient(base_url=cfg.ollama.base_url, timeout_sec=cfg.ollama.timeout_sec)
+    coach = OllamaTacticalCoach(cfg=cfg.ollama, client=ollama_client)
     navigator = MenuNavigator(
         client=ollama_client,
         vision_model=cfg.ollama.vision_model,
@@ -256,12 +300,34 @@ def train_rl(config_path: str, steps: int, init_ckpt: str | None) -> None:
         on_reset_non_fighting=_on_non_fighting,
     )
     trainer = PPOTrainer(env=env, cfg=cfg.training, init_checkpoint=init_ckpt)
+    console.print(
+        f"[cyan]Live RL training started[/cyan] | device={trainer.device} | "
+        f"rollout={cfg.training.rollout_steps} | eps={cfg.training.exploration_eps} | "
+        f"stance={env.reward_calc.stance}"
+    )
+
+    def _on_episode(ep: dict) -> None:
+        if cfg.ollama.enabled and ep.get("frame") is not None and ep.get("hud") is not None:
+            coach.request_async(
+                hud=ep["hud"],
+                win_rate=1.0 if ep.get("won") else 0.0,
+                rgb_frame=ep["frame"],
+            )
+            if coach.latest_advice.timestamp > 0.0:
+                env.reward_calc.set_stance(coach.latest_advice.stance)
+        console.print(
+            f"Episode {ep['episode']:02d} | reward={ep['reward']:+.2f} | "
+            f"won={ep['won']} | stance={env.reward_calc.stance}"
+        )
+
     try:
         trainer.train(
             total_timesteps=steps,
+            on_episode=_on_episode,
             on_update=lambda m: console.print(
                 f"Update {m.update:02d} | steps={m.total_steps} | "
-                f"mean_rew={m.mean_episode_reward:+.2f} | win_rate={m.win_rate:.0%}"
+                f"mean_rew={m.mean_episode_reward:+.2f} | win_rate={m.win_rate:.0%} | "
+                f"ent={m.entropy:.2f}"
             ),
         )
     finally:
@@ -271,22 +337,71 @@ def train_rl(config_path: str, steps: int, init_ckpt: str | None) -> None:
 @main.command()
 @click.option("--config", "config_path", default="configs/mk11_windows.yaml")
 @click.option("--ckpt", required=True, help="Path to trained .pt checkpoint.")
-@click.option("--steps", default=3000, show_default=True)
+@click.option(
+    "--steps",
+    default=3000,
+    show_default=True,
+    help="Max steps to run (<= 0 runs indefinitely for overnight training).",
+)
 @click.option("--launch", is_flag=True, help="Launch Steam game before running.")
-def play(config_path: str, ckpt: str, steps: int, launch: bool) -> None:
+@click.option(
+    "--deterministic/--stochastic",
+    default=False,
+    show_default=True,
+    help="Use greedy argmax instead of sampling from policy logits.",
+)
+@click.option(
+    "--anti-stall",
+    default=4,
+    show_default=True,
+    help="Force an offensive move after N passive steps without dealing damage (0 disables).",
+)
+@click.option(
+    "--max-repeat",
+    default=2,
+    show_default=True,
+    help="Max consecutive repeats of the same attack without hitting.",
+)
+@click.option(
+    "--online-learn/--no-online-learn",
+    default=True,
+    show_default=True,
+    help="Continuously update PPO weights live while playing.",
+)
+def play(
+    config_path: str,
+    ckpt: str,
+    steps: int,
+    launch: bool,
+    deterministic: bool,
+    anti_stall: int,
+    max_repeat: int,
+    online_learn: bool,
+) -> None:
     """Run the trained autonomous AI agent against the live game."""
     cfg = load_config(config_path)
-    summary = run_live_agent(cfg=cfg, checkpoint_path=ckpt, max_steps=steps, launch_game=launch)
+    summary = run_live_agent(
+        cfg=cfg,
+        checkpoint_path=ckpt,
+        max_steps=steps,
+        launch_game=launch,
+        deterministic=deterministic,
+        anti_stall_steps=anti_stall,
+        max_repeat_attack=max_repeat,
+        online_learn=online_learn,
+    )
     console.print(f"[green]Session finished:[/green] {summary}")
 
 
 @main.command()
 @click.option("--profile", "profile_name", default="mk11", show_default=True)
+@click.option("--config", "config_path", default=None, help="Optional YAML config file.")
 @click.option("--image", "image_path", default=None, help="Optional PNG/JPG screenshot to inspect.")
 @click.option("--out", "out_path", default="calibration_overlay.png", show_default=True)
 @click.option("--save-masks", is_flag=True, help="Export individual ROI + binary HSV mask PNGs.")
 def calibrate(
     profile_name: str,
+    config_path: str | None,
     image_path: str | None,
     out_path: str,
     save_masks: bool,
@@ -298,8 +413,12 @@ def calibrate(
     elif profile_name == "sim_fighter":
         rgb = FighterSim().render_rgb()
     else:
-        cfg = GaimerConfig(profile=profile_name)
-        with create_capture(cfg.capture) as cap:
+        cap_cfg = (
+            load_config(config_path).capture
+            if config_path
+            else CaptureConfig(window_title=profile.window_title)
+        )
+        with create_capture(cap_cfg) as cap:
             rgb = cap.grab()
 
     overlay = render_calibration_overlay(rgb, profile)
@@ -321,3 +440,7 @@ def coach_check(config_path: str) -> None:
     sample_hud = HudState(0.35, 0.70, 0.50, 0.25, MatchPhase.FIGHTING, 0.0)
     advice = coach.evaluate_sync(hud=sample_hud, win_rate=0.40)
     console.print(f"Coach stance=[cyan]{advice.stance}[/cyan] | reason={advice.reason}")
+
+
+if __name__ == "__main__":
+    main()

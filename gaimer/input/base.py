@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 import time
 from abc import ABC, abstractmethod
-from typing import Self
+
+if sys.version_info >= (3, 11):
+    from typing import Self
+else:
+    from typing_extensions import Self
 
 from gaimer.input.actions import (
     SUSTAINED_ACTIONS,
@@ -36,6 +41,8 @@ class InputController(ABC):
         self.set_held(())
         for step in steps:
             self.press_raw(step.buttons, step.duration_ms)
+            if step.gap_ms > 0:
+                self._sleep_gap_ms(step.gap_ms)
         return steps
 
     def set_held(self, buttons: tuple[str, ...]) -> None:
@@ -67,6 +74,9 @@ class InputController(ABC):
     def close(self) -> None:
         """Clean up virtual device handles."""
         self.release_all()
+
+    def _sleep_gap_ms(self, gap_ms: int) -> None:
+        self._sleep_ms(gap_ms)
 
     @staticmethod
     def _sleep_ms(duration_ms: int) -> None:

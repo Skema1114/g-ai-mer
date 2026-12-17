@@ -68,16 +68,78 @@ class _RolloutBuffer:
     def compute_gae(
         self, last_value: float, gamma: float, gae_lambda: float
     ) -> tuple[np.ndarray, np.ndarray]:
-        advantages = np.zeros(self.capacity, dtype=np.float32)
+        n = self.ptr
+        advantages = np.zeros(n, dtype=np.float32)
         gae = 0.0
-        for t in reversed(range(self.capacity)):
+        for t in reversed(range(n)):
             next_non_terminal = 1.0 - self.dones[t]
-            next_val = last_value if t == self.capacity - 1 else self.values[t + 1]
+            next_val = last_value if t == n - 1 else self.values[t + 1]
             delta = self.rewards[t] + gamma * next_val * next_non_terminal - self.values[t]
             gae = delta + gamma * gae_lambda * next_non_terminal * gae
             advantages[t] = gae
-        returns = advantages + self.values
+        returns = advantages + self.values[:n]
         return advantages, returns
+
+
+def run_ppo_update(
+    model: FighterActorCritic,
+    optimizer: torch.optim.Optimizer,
+    device: torch.device,
+    cfg: TrainingConfig,
+    buf: _RolloutBuffer,
+    advantages: np.ndarray,
+    returns: np.ndarray,
+) -> tuple[float, float, float]:
+    """Run mini-batch PPO optimization over a filled `_RolloutBuffer`."""
+    model.train()
+    n = buf.ptr
+    # Keep uint8 observations in CPU RAM and move only each mini-batch to GPU VRAM
+    obs_cpu = torch.from_numpy(buf.obs[:n])
+    tel_cpu = torch.from_numpy(buf.telemetry[:n])
+    act_cpu = torch.from_numpy(buf.actions[:n])
+    old_logp_cpu = torch.from_numpy(buf.log_probs[:n])
+    ret_cpu = torch.from_numpy(returns[:n])
+    adv_slice = advantages[:n]
+    adv_norm = (adv_slice - adv_slice.mean()) / (adv_slice.std() + 1e-8)
+    adv_cpu = torch.from_numpy(adv_norm.astype(np.float32))
+
+    batch_size = min(cfg.batch_size, n)
+    p_losses: list[float] = []
+    v_losses: list[float] = []
+    entropies: list[float] = []
+
+    for _ in range(cfg.ppo_epochs):
+        perm = torch.randperm(n)
+        for start in range(0, n, batch_size):
+            idx = perm[start : start + batch_size]
+            obs_b = obs_cpu[idx].to(device=device, dtype=torch.float32) / 255.0
+            tel_b = tel_cpu[idx].to(device=device)
+            act_b = act_cpu[idx].to(device=device)
+            old_logp_b = old_logp_cpu[idx].to(device=device)
+            ret_b = ret_cpu[idx].to(device=device)
+            adv_b = adv_cpu[idx].to(device=device)
+
+            new_logp, entropy, values = model.evaluate_actions(obs_b, act_b, tel_b)
+            ratio = torch.exp(new_logp - old_logp_b)
+
+            surr1 = ratio * adv_b
+            surr2 = torch.clamp(ratio, 1.0 - cfg.clip_eps, 1.0 + cfg.clip_eps) * adv_b
+            policy_loss = -torch.min(surr1, surr2).mean()
+            value_loss = nn.functional.mse_loss(values, ret_b)
+            ent_mean = entropy.mean()
+
+            loss = policy_loss + cfg.vf_coef * value_loss - cfg.ent_coef * ent_mean
+            optimizer.zero_grad()
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
+            optimizer.step()
+
+            p_losses.append(float(policy_loss.item()))
+            v_losses.append(float(value_loss.item()))
+            entropies.append(float(ent_mean.item()))
+
+    model.eval()
+    return float(np.mean(p_losses)), float(np.mean(v_losses)), float(np.mean(entropies))
 
 
 class PPOTrainer:
@@ -132,7 +194,11 @@ class PPOTrainer:
 
             for _ in range(rollout_steps):
                 action, log_prob, value = self.model.act(
-                    obs, self.device, telemetry=telemetry, deterministic=False
+                    obs,
+                    self.device,
+                    telemetry=telemetry,
+                    deterministic=False,
+                    exploration_eps=self.cfg.exploration_eps,
                 )
                 next_obs, reward, terminated, truncated, step_info = self.env.step(action)
                 done = terminated or truncated
@@ -217,50 +283,12 @@ class PPOTrainer:
         advantages: np.ndarray,
         returns: np.ndarray,
     ) -> tuple[float, float, float]:
-        self.model.train()
-        n = buf.capacity
-        # Keep uint8 observations in CPU RAM and move only each mini-batch to GPU VRAM
-        obs_cpu = torch.from_numpy(buf.obs)
-        tel_cpu = torch.from_numpy(buf.telemetry)
-        act_cpu = torch.from_numpy(buf.actions)
-        old_logp_cpu = torch.from_numpy(buf.log_probs)
-        ret_cpu = torch.from_numpy(returns)
-        adv_norm = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
-        adv_cpu = torch.from_numpy(adv_norm.astype(np.float32))
-
-        batch_size = min(self.cfg.batch_size, n)
-        p_losses: list[float] = []
-        v_losses: list[float] = []
-        entropies: list[float] = []
-
-        for _ in range(self.cfg.ppo_epochs):
-            perm = torch.randperm(n)
-            for start in range(0, n, batch_size):
-                idx = perm[start : start + batch_size]
-                obs_b = obs_cpu[idx].to(device=self.device, dtype=torch.float32) / 255.0
-                tel_b = tel_cpu[idx].to(device=self.device)
-                act_b = act_cpu[idx].to(device=self.device)
-                old_logp_b = old_logp_cpu[idx].to(device=self.device)
-                ret_b = ret_cpu[idx].to(device=self.device)
-                adv_b = adv_cpu[idx].to(device=self.device)
-
-                new_logp, entropy, values = self.model.evaluate_actions(obs_b, act_b, tel_b)
-                ratio = torch.exp(new_logp - old_logp_b)
-
-                surr1 = ratio * adv_b
-                surr2 = torch.clamp(ratio, 1.0 - self.cfg.clip_eps, 1.0 + self.cfg.clip_eps) * adv_b
-                policy_loss = -torch.min(surr1, surr2).mean()
-                value_loss = nn.functional.mse_loss(values, ret_b)
-                ent_mean = entropy.mean()
-
-                loss = policy_loss + self.cfg.vf_coef * value_loss - self.cfg.ent_coef * ent_mean
-                self.optimizer.zero_grad()
-                loss.backward()
-                nn.utils.clip_grad_norm_(self.model.parameters(), self.cfg.max_grad_norm)
-                self.optimizer.step()
-
-                p_losses.append(float(policy_loss.item()))
-                v_losses.append(float(value_loss.item()))
-                entropies.append(float(ent_mean.item()))
-
-        return float(np.mean(p_losses)), float(np.mean(v_losses)), float(np.mean(entropies))
+        return run_ppo_update(
+            model=self.model,
+            optimizer=self.optimizer,
+            device=self.device,
+            cfg=self.cfg,
+            buf=buf,
+            advantages=advantages,
+            returns=returns,
+        )

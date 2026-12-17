@@ -6,6 +6,8 @@ from gaimer.vision.hud import (
     HudState,
     MatchPhase,
     compute_bar_mask,
+    detect_p1_facing_by_color,
+    estimate_fighter_positions,
     measure_bar_ratio,
 )
 
@@ -14,6 +16,8 @@ __all__ = [
     "HudState",
     "MatchPhase",
     "compute_bar_mask",
+    "detect_p1_facing_by_color",
+    "estimate_fighter_positions",
     "measure_bar_ratio",
     "render_calibration_overlay",
     "save_calibration_masks",

@@ -41,6 +41,7 @@ class TrainingConfig:
     ent_coef: float = 0.02
     vf_coef: float = 0.5
     max_grad_norm: float = 0.5
+    exploration_eps: float = 0.0
     checkpoint_dir: str = "checkpoints"
     recordings_dir: str = "recordings"
 
@@ -53,6 +54,12 @@ class RewardConfig:
     round_loss_penalty: float = 5.0
     time_step_penalty: float = 0.002
     block_success_bonus: float = 0.2
+    initial_stance: str = "balanced"
+    attack_attempt_bonus: float = 0.0
+    stall_penalty: float = 0.0
+    repeat_spam_penalty: float = 0.0
+    combo_hit_bonus: float = 0.0
+    fast_ko_bonus: float = 0.0
 
 
 @dataclass

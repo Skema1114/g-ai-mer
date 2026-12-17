@@ -3,33 +3,33 @@ display_name: "Mortal Kombat 11"
 window_title: "Mortal Kombat 11"
 steam_app_id: "976310"
 
-# Normalized [0..1] HUD coordinates for standard 16:9 (720p / 1080p / 1440p).
-# Run `gaimer calibrate --profile mk11 --image <screenshot.png>` to verify on your monitor.
+# Normalized [0..1] HUD coordinates calibrated for MK11 16:9 (1920x1080 verified).
+# Run `gaimer calibrate --profile mk11 --config configs/mk11_windows.yaml --out mk11_check.png --save-masks` to verify.
 p1_health:
-  roi: [0.068, 0.062, 0.438, 0.088]
-  # MK11 active health bars are yellow/gold/amber; avoid red H=0..10 so lost-damage trail isn't counted
-  hsv_lower: [12, 95, 130]
+  roi: [0.068, 0.041, 0.464, 0.055]
+  # MK11 active health bars are yellow/gold/amber; V>=95 tolerates mild cinematic dimming
+  hsv_lower: [12, 85, 95]
   hsv_upper: [44, 255, 255]
   fill_mode: columns
   column_threshold: 0.35
 
 p2_health:
-  roi: [0.562, 0.062, 0.932, 0.088]
-  hsv_lower: [12, 95, 130]
+  roi: [0.536, 0.041, 0.932, 0.055]
+  hsv_lower: [12, 85, 95]
   hsv_upper: [44, 255, 255]
   fill_mode: columns
   column_threshold: 0.35
 
 p1_meter:
-  roi: [0.068, 0.905, 0.280, 0.935]
-  hsv_lower: [15, 70, 120]
-  hsv_upper: [115, 255, 255]
+  roi: [0.016, 0.835, 0.028, 0.965]
+  hsv_lower: [15, 70, 110]
+  hsv_upper: [45, 255, 255]
   fill_mode: area
 
 p2_meter:
-  roi: [0.720, 0.905, 0.932, 0.935]
-  hsv_lower: [15, 70, 120]
-  hsv_upper: [115, 255, 255]
+  roi: [0.972, 0.835, 0.984, 0.965]
+  hsv_lower: [15, 70, 110]
+  hsv_upper: [45, 255, 255]
   fill_mode: area
 
 timer_roi: [0.472, 0.045, 0.528, 0.115]

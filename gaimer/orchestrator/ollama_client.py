@@ -69,6 +69,7 @@ class OllamaClient:
         system: str | None = None,
         rgb_image: np.ndarray | None = None,
         json_format: bool = False,
+        think: bool | None = False,
     ) -> str:
         """Send a chat completion request (optionally multimodal) to Ollama `/api/chat`."""
         messages: list[dict[str, Any]] = []
@@ -87,9 +88,14 @@ class OllamaClient:
         }
         if json_format:
             payload["format"] = "json"
+        if think is not None:
+            payload["think"] = think
 
         with self._client() as client:
             resp = client.post("/api/chat", json=payload)
+            if resp.status_code == 400 and "think" in payload:
+                payload.pop("think")
+                resp = client.post("/api/chat", json=payload)
             resp.raise_for_status()
             data = resp.json()
         return str(data.get("message", {}).get("content", "")).strip()

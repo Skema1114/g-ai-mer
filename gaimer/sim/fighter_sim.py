@@ -144,10 +144,28 @@ class FighterSim:
             FightAction.THROW,
             FightAction.SPECIAL_COMBO,
             FightAction.FATAL_BLOW,
+            FightAction.COMBO_112,
+            FightAction.COMBO_212,
+            FightAction.COMBO_F34,
+            FightAction.COMBO_B14,
+            FightAction.LOW_MIXUP,
+            FightAction.OVERHEAD_STRIKE,
+            FightAction.TELEPORT_STRIKE,
+            FightAction.SPEAR_COMBO,
+            FightAction.SPEAR_AMP_COMBO,
+            FightAction.JUMPKICK_COMBO,
+            FightAction.HELLPORT_AMP_COMBO,
         }:
             if actor.attack_timer == 0:
                 actor.attack_timer = 2
                 actor.attack_kind = act
+                if act in {FightAction.TELEPORT_STRIKE, FightAction.HELLPORT_AMP_COMBO}:
+                    side = 1.0 if actor.x <= target.x else -1.0
+                    actor.x = max(0.06, min(0.94, target.x + 0.08 * side))
+        elif act == FightAction.ROLL_ESCAPE:
+            actor.x += 0.07 * facing_dir
+        elif act == FightAction.DASH_FORWARD:
+            actor.x += 0.055 * facing_dir
         elif act == FightAction.SPECIAL_PROJECTILE and actor.projectile_x is None:
             actor.projectile_x = actor.x + 0.05 * facing_dir
             actor.projectile_dir = facing_dir
@@ -191,6 +209,17 @@ class FighterSim:
             FightAction.THROW: (0.12, 0.11),
             FightAction.SPECIAL_COMBO: (0.21, 0.14),
             FightAction.FATAL_BLOW: (0.22, 0.24 if meter >= 0.5 else 0.08),
+            FightAction.COMBO_112: (0.16, 0.15),
+            FightAction.COMBO_212: (0.17, 0.18),
+            FightAction.COMBO_F34: (0.22, 0.16),
+            FightAction.COMBO_B14: (0.20, 0.15),
+            FightAction.LOW_MIXUP: (0.18, 0.10),
+            FightAction.OVERHEAD_STRIKE: (0.19, 0.12),
+            FightAction.TELEPORT_STRIKE: (0.18, 0.14),
+            FightAction.SPEAR_COMBO: (0.34, 0.22),
+            FightAction.SPEAR_AMP_COMBO: (0.36, 0.28 if meter >= 0.3 else 0.16),
+            FightAction.JUMPKICK_COMBO: (0.24, 0.20),
+            FightAction.HELLPORT_AMP_COMBO: (0.22, 0.24 if meter >= 0.3 else 0.12),
         }
         return stats.get(kind, (0.0, 0.0))
 

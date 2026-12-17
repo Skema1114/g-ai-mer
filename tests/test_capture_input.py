@@ -85,3 +85,23 @@ def test_dry_run_sustained_hold_avoids_flicker() -> None:
         ("release", ("block",)),
         ("hold", ("right",)),
     ]
+
+
+def test_mk11_combo_strings_and_spear_combo_direction_flip() -> None:
+    c112 = resolve_action_sequence(FightAction.COMBO_112, facing="right")
+    assert [s.buttons for s in c112] == [("fp",), ("fp",), ("bp",)]
+    assert c112[0].gap_ms > 0
+
+    spear_left = resolve_action_sequence(FightAction.SPEAR_COMBO, facing="left")
+    assert spear_left[0].buttons == ("right",)
+    assert spear_left[1].buttons == ("left", "fp")
+    assert spear_left[1].gap_ms >= 100
+
+    sem_alma = resolve_action_sequence(FightAction.LOW_MIXUP, facing="right")
+    assert [s.buttons for s in sem_alma] == [("right", "bk"), ("bp",), ("fk",)]
+
+    assombrado = resolve_action_sequence(FightAction.COMBO_B14, facing="right")
+    assert [s.buttons for s in assombrado] == [("left", "fp"), ("bk",), ("fp",)]
+
+    spear_amp = resolve_action_sequence(FightAction.SPEAR_AMP_COMBO, facing="right")
+    assert spear_amp[2].buttons == ("interact",)

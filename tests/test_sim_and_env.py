@@ -76,3 +76,45 @@ def test_reward_calculator_respects_stance_multipliers() -> None:
     calc.set_stance("aggressive")
     r_agg = calc.compute(prev, curr, FightAction.BACK_PUNCH)
     assert r_agg > r_bal
+
+
+def test_reward_calculator_rewards_attack_attempt_and_penalizes_stall() -> None:
+    cfg = load_config("configs/mk11_windows.yaml")
+    calc = RewardCalculator(cfg.reward)
+    assert calc.stance == "aggressive"
+
+    same_hp = HudState(1.0, 1.0, 0.0, 0.0, MatchPhase.FIGHTING, 0.0)
+    r_atk = calc.compute(same_hp, same_hp, FightAction.SPECIAL_PROJECTILE)
+    assert r_atk > 0.0
+
+    r_stall = 0.0
+    for _ in range(8):
+        r_stall = calc.compute(same_hp, same_hp, FightAction.WALK_FORWARD)
+    assert r_stall < -cfg.reward.time_step_penalty
+
+
+def test_reward_calculator_penalizes_repeat_spam_and_bonuses_combo_hits() -> None:
+    cfg = load_config("configs/mk11_windows.yaml")
+    calc = RewardCalculator(cfg.reward)
+    h1 = HudState(1.0, 1.0, 0.5, 0.0, MatchPhase.FIGHTING, 0.0)
+    h2 = HudState(1.0, 0.85, 0.5, 0.0, MatchPhase.FIGHTING, 0.2)
+
+    r_hit = calc.compute(h1, h2, FightAction.COMBO_212)
+    assert r_hit > (0.15 * cfg.reward.damage_dealt_weight)
+
+    # Repeating the exact same attack without hitting triggers repeat_spam_penalty on 3rd+ try
+    calc.reset()
+    r1 = calc.compute(h1, h1, FightAction.SPECIAL_COMBO)
+    r2 = calc.compute(h1, h1, FightAction.SPECIAL_COMBO)
+    r3 = calc.compute(h1, h1, FightAction.SPECIAL_COMBO)
+    assert r3 < r2 <= r1
+
+
+def test_reward_calculator_ignores_fake_damage_when_hud_vanishes_on_menu() -> None:
+    cfg = load_config("configs/mk11_windows.yaml")
+    calc = RewardCalculator(cfg.reward)
+    losing_fight = HudState(0.01, 0.72, 0.0, 0.0, MatchPhase.ROUND_OVER, 0.0)
+    menu_fade = HudState(0.0, 0.0, 0.0, 0.0, MatchPhase.MENU, 0.2)
+
+    r_menu = calc.compute(losing_fight, menu_fade, FightAction.JUMPKICK_COMBO)
+    assert r_menu < 1.0

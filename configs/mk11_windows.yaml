@@ -12,8 +12,8 @@ capture:
 
 input:
   backend: vgamepad
-  action_repeat_frames: 3
-  default_hold_ms: 60
+  action_repeat_frames: 2
+  default_hold_ms: 40
   default_facing: right
 
 training:
@@ -23,24 +23,31 @@ training:
   gae_lambda: 0.95
   clip_eps: 0.2
   ppo_epochs: 4
-  batch_size: 64
-  rollout_steps: 512
-  ent_coef: 0.02
+  batch_size: 32
+  rollout_steps: 256
+  ent_coef: 0.10
+  exploration_eps: 0.10
   checkpoint_dir: checkpoints/mk11
   recordings_dir: recordings/mk11
 
 reward:
-  damage_dealt_weight: 10.0
+  damage_dealt_weight: 12.0
   damage_taken_weight: 8.0
-  round_win_bonus: 5.0
+  round_win_bonus: 6.0
   round_loss_penalty: 5.0
-  time_step_penalty: 0.002
+  time_step_penalty: 0.003
   block_success_bonus: 0.2
+  initial_stance: "aggressive"
+  attack_attempt_bonus: 0.02
+  stall_penalty: 0.03
+  repeat_spam_penalty: 0.05
+  combo_hit_bonus: 0.25
+  fast_ko_bonus: 4.0
 
 ollama:
   enabled: true
   base_url: "http://localhost:11434"
-  vision_model: "qwen2.5vl:7b"
+  vision_model: "huihui_ai/qwen3.5-abliterated:9b"
   text_model: "qwen2.5:7b"
-  timeout_sec: 15.0
-  coach_interval_sec: 8.0
+  timeout_sec: 60.0
+  coach_interval_sec: 4.0

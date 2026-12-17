@@ -13,7 +13,8 @@ class MSSCapture(ScreenCapture):
     def __init__(self, monitor_index: int = 1, region: CaptureRegion | None = None) -> None:
         import mss  # lazy import so tests without display can still load module
 
-        self._sct = mss.mss()
+        factory = getattr(mss, "MSS", mss.mss)
+        self._sct = factory()
         self._monitor_index = monitor_index
         self._region = region
 

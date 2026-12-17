@@ -38,24 +38,27 @@ pip install -e ".[ml,linux,dev]"
 ### 2. PC Alvo (Windows 11 — Ryzen 5 3600 + RTX 4070 + 32GB RAM + Ollama)
 
 1. Instale o driver **ViGEmBus** (necessário para o controle virtual Xbox 360 do `vgamepad`).
-2. Instale Python 3.11+ e PyTorch com CUDA 12.x, depois instale o projeto:
+2. Use Python 3.10+ e instale PyTorch com CUDA 12.x, depois instale o projeto (se o ViGEmBus já estiver instalado, defina `VGAMEPAD_SKIP_VIGEMBUS_INSTALL=true` para pular o instalador `.msi` durante o build do `vgamepad`):
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+$env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = "true"
 pip install -e ".[ml,windows,dev]"
 ```
 
-3. Garanta que o **Ollama** está rodando e baixe um modelo multimodal / texto leve para o Coach:
+3. Garanta que o **Ollama** está rodando (`ollama serve` ou app Ollama) e que os modelos configurados em `configs/mk11_windows.yaml` estão disponíveis (`huihui_ai/qwen3.5-abliterated:9b` / `qwen2.5vl:7b` para visão e `qwen2.5:7b` para texto):
 
 ```powershell
-ollama pull qwen2.5vl:7b
+ollama list
+# Caso precise baixar algum modelo:
 ollama pull qwen2.5:7b
 ```
 
 4. Verifique tudo com:
 
-```bash
+```powershell
 gaimer doctor --config configs/mk11_windows.yaml
 ```
 
@@ -95,10 +98,39 @@ gaimer sim-train --config configs/sim_dev.yaml --steps 2048 --init-ckpt checkpoi
    gaimer train-rl --config configs/mk11_windows.yaml --steps 20000 --init-ckpt checkpoints/mk11/bc_init.pt
    ```
 
-3. **Deixar a IA jogar usando o melhor checkpoint + Coach Ollama:**
+3. **Deixar a IA jogar e aprender ao vivo (Ciclo Contínuo / Treino Noturno Infinito):**
    ```powershell
-   gaimer play --config configs/mk11_windows.yaml --ckpt checkpoints/mk11/best.pt --launch
+   # Sessão padrão (3000 steps) ou dupla-clique em play.bat:
+   gaimer play --config configs/mk11_windows.yaml --ckpt checkpoints/mk11/best.pt --steps 3000 --online-learn --stochastic
+
+   # Modo infinito (--steps <= 0) para treino contínuo contra a CPU (ex.: Modo Treino / Muito Difícil):
+   .\.venv\Scripts\gaimer.exe play --config configs/mk11_windows.yaml --ckpt checkpoints/mk11/best.pt --steps 0 --anti-stall 4 --max-repeat 2 --online-learn --stochastic
    ```
+   Ou dê um duplo clique em `play.bat` (ou execute `.\scripts\play.ps1`), que detecta o melhor checkpoint disponível, inicia o Ollama se necessário e abre o MK11 caso ainda não esteja em execução.
+
+---
+
+## Motor Pro-Player Autônomo (MK11 Scorpion vs Sub-Zero CPU Muito Difícil)
+
+O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com estudo contínuo do oponente e defesas adaptativas:
+
+- **Aprendizado Contínuo com Anti-Colapso de Entropia:**
+  - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
+  - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
+- **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Espaçamento Dinâmico (`_apply_distance_bias`):**
+  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames para punir), `LOW_MIXUP` (`F+4,2,3`), `UPPERCUT` (`D+2`), `OVERHEAD_STRIKE` (`B+2` raro de surpresa).
+  - Médio alcance (`0.21..0.34`): pressão de `LOW_MIXUP`, `COMBO_112`, `DASH_FORWARD`, `COMBO_F34` moderado e bloqueio adaptativo.
+  - Longo alcance (`>0.34`): fechamento com `DASH_FORWARD`, `JUMPKICK_COMBO` (`>0.39` para punir *Ice Ball* sem cair em anti-aéreos de perto) e `HELLPORT_AMP_COMBO` (`>0.45`).
+  - `FATAL_BLOW` (`LT+RT`) habilitado apenas quando `P1_HP <= 31%` em alcance útil (`<=0.42`).
+- **Bloqueio Adaptativo & Hit-Confirm:**
+  - Alterna dinamicamente entre `BLOCK_HIGH` (defende Overheads `F+2` / `B+3,2` e highs/mids) e `BLOCK_LOW` (defende Slides/Lows), sustentando a guarda em strings rápidas antes de responder com `1,1,2` / `LOW_MIXUP`.
+- **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
+  - Se o jogo entrar em tela de Pause, Lista de Golpes ou pós-luta (`MatchPhase.MENU`), combina o modelo de visão (`start`/`bk`/`fk`) com um ciclo determinístico (`Start` -> `bk` Bolinha/B -> `Esc` -> `fk` A/X) até retornar ao combate.
+- **Telemetria, Estudo do Oponente e Registro de Flawless com Horário:**
+  - `logs/session_latest.jsonl` & `logs/history/`: histórico passo a passo de distância, HP, ações e dano líquido.
+  - `logs/opponent_study.json`: taxa de bloqueio/acerto da CPU, golpes mais eficientes e golpes mais punidos.
+  - `logs/coach_thoughts.jsonl`: raciocínio estruturado de cada leitura tática do Coach Ollama (`huihui_ai/qwen3.5-abliterated:9b`).
+  - `logs/flawless_history.jsonl`: registra com carimbo exato de data/hora (`YYYY-MM-DD HH:MM:SS`) cada vitória/barra limpa **Flawless** alcançada tanto em rounds oficiais quanto em barras cheias no Modo Treino.
 
 > **Nota:** Utilize exclusivamente em modos **offline / treino / vs CPU** para aprendizado e experimentação.
 
@@ -107,5 +139,6 @@ gaimer sim-train --config configs/sim_dev.yaml --steps 2048 --init-ckpt checkpoi
 ## Testes
 
 ```bash
+ruff check .
 pytest -v
 ```
