@@ -118,13 +118,13 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Matchup Anti-CPU (`Very Hard` Sub-Zero):**
-  - Experimentos comparativos (Ciclos #21–#31, validação contínua em `5.044` steps com **`9–4 / 69,2%` (fechando `9–5 / 64,3%`)**, `ML +30,10` e `CLOSE +11,4%` / `FAR +54,7%`) consolidaram o sistema final:
-  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, `19,2%` hits, `+41,9%` líquido)**, **`LOW_MIXUP` dosado (`F+4,2,3`, `+141,6%` líquido, `1.206%` dmg)** e **`OVERHEAD_STRIKE` raro (`0,0` neutro)** (corte do jab `1` solitário após `405x = -169,9%`).
-  - Médio alcance (`0.21..0.34`): **`COMBO_112` (`+1,9`)** e **`LOW_MIXUP` dosado (`+1,2..+1,4`)** (`OVERHEAD_STRIKE`, `FRONT_PUNCH`, `BACK_KICK`, `FRONT_KICK`, `UPPERCUT`, `COMBO_F34/B14` e `THROW` bruto contidos no neutro).
-  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+136,2%` líquido)** com `ROLL_ESCAPE` pontual quando há barra (`>=35%`) e corte de `JUMP_FORWARD` vazio (`-72,7%`) e `HELLPORT_AMP` bruto (`-61,6%`).
-  - Defesa anti-tartaruga & anti-Overhead: trava `block_streak >= 1` no neutro (`block_commit_steps == 0`) combinada com **`block_commit_steps = 2`** em combos reais (`dmg_taken >= 6%`), cravando **`33,4%` de guarda (`BLOCK_HIGH +205,5%` líquido!)**, com `BLOCK_HIGH` perto/médio (`<=0.38`) vs `F+2` Overhead e `BLOCK_LOW` acima de `0.38` (Slide).
-  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`COMBO_212`**, **`LOW_MIXUP`**, **`OVERHEAD_STRIKE`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)**.
-  - Memória `recent_attacks(maxlen=6, -1.2)` e `recent_punished(maxlen=3)` mantém a entropia entre `1.4–2.0` sem cair em *Bloqueio Perfeito*.
+  - Experimentos comparativos (Ciclos #21–#32, validação contínua em ~10.000 steps com **2 ciclos vencedores seguidos: #30 `9–5 / 64,3%` e #31 `5–4 / 55,6%`, recorde histórico PPO `+40,08` salvo em `best.pt`**) consolidaram a configuração final:
+  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, `+44,6%` líquido)**, **`LOW_MIXUP` (`F+4,2,3`, `+160,3%` líquido, `1.287%` dmg)** e **`THROW` pontual no `guard_break` (`+25,3%`)** (jab `1` solitário e `B+2` contidos para não vazar no neutro).
+  - Médio alcance (`0.21..0.34`): **`COMBO_112` (`+2,0`)** e **`LOW_MIXUP` (`+1,5..+1,7`)** (`OVERHEAD_STRIKE -1,4`, `FRONT_PUNCH -2,0`, `COMBO_F34/B14 -3,4`, `SPEAR_AMP_COMBO -3,8` e `WALK_FORWARD -3,0` suprimidos).
+  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+127,5%` a `+237,4%` líquido)**, **`HELLPORT_AMP_COMBO` dosado** e **`ROLL_ESCAPE` com barra**.
+  - Defesa anti-tartaruga & anti-Overhead: trava `block_streak >= 1` no neutro (`block_commit_steps == 0`) combinada com **`block_commit_steps = 2`** em combos reais (`dmg_taken >= 6%`), mantendo `BLOCK_HIGH` perto/médio (`<=0.38`) vs `F+2` Overhead e `BLOCK_LOW` acima de `0.38` (Slide).
+  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`COMBO_212`**, **`LOW_MIXUP`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`OVERHEAD_STRIKE` reduzido para `+0,4`).
+  - Memória `recent_attacks(maxlen=6, -1.2)` e `recent_punished(maxlen=3)` mantém a variação alta para impedir *Bloqueio Perfeito*.
 - **Guarda Dinâmica Balanceada (`BLOCK_HIGH` / `BLOCK_LOW`):**
   - Viés equalizado (`+0.3` / `+0.3`) com `preferred_block` inicial em `BLOCK_HIGH` e alternância automática para `BLOCK_LOW` por 2 passos contínuos ao sofrer ataques baixos (*Slide*) antes de contra-atacar.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
