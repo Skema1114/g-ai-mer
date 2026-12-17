@@ -118,12 +118,12 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Sinergia `7f` + Mixup Anti-CPU (`Very Hard`):**
-  - Experimentos comparativos (Ciclos #21–#25) comprovaram o equilíbrio ótimo por faixa de distância e o teto anti-tartaruga:
-  - Curto alcance (`<0.21`): **`LOW_MIXUP` (`F+4,2,3`, `+41,3%` perto)**, **`COMBO_112` (`1,1,2` em 7f, temperado no neutro e `+2,9` em punição/confirm)**, **`FRONT_KICK` (`3`)**, **`OVERHEAD_STRIKE` (`B+2`)** e `SWEEP` (`D+4` raro).
-  - Médio alcance (`0.21..0.34`): **`FRONT_KICK` (`+29,4%`)**, **`OVERHEAD_STRIKE` (`+13,0%`)** e **`LOW_MIXUP` dosado** (`BACK_KICK` podado no curto/médio após `-89,5%` de *stuff* em 3.098 steps).
-  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+258%` líquido em 2.760 steps)**, **`SPEAR_COMBO` puro (`>0.42`, `27,3%` acerto, `#1 EMA`)** e **`HELLPORT_AMP_COMBO` dosado** (`>0.56`, vazamento `-140%` eliminado; `SPEAR_AMP_COMBO` suprimido após `0/5`).
-  - Defesa ativa: **`BLOCK_HIGH > BLOCK_LOW` desempilhado** (evitando soma coach+distância `>= +0,8` que gerou `47,5%` de bloqueio no Ciclo #24), com **`block_commit_steps=2`** reativo ao dano e trava anti-tartaruga `block_streak >= 2`.
-  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`LOW_MIXUP`**, **`OVERHEAD_STRIKE`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`COMBO_212` reduzido após `0/11` e `SPEAR_AMP_COMBO` removido).
+  - Experimentos comparativos (Ciclos #21–#26) definiram o controle por faixa de distância e o teto anti-tartaruga:
+  - Curto alcance (`<0.21`): **`LOW_MIXUP` (`F+4,2,3`, `+14,4%` global / `+41,3%` perto)**, **`COMBO_112` (`1,1,2` em 7f, `+2,9` em punição/confirm)**, **`FRONT_PUNCH` (`1` jab 7f, `+31,6%` com `0%` sofrido)**, **`OVERHEAD_STRIKE` (`B+2`)** e `FRONT_KICK` dosado (`+0,4`).
+  - Médio alcance (`0.21..0.34`): **`LOW_MIXUP` dosado**, **`COMBO_112`**, **`OVERHEAD_STRIKE`** e **`FRONT_KICK` moderado** (cortando saturação `-104%` do `3` e suprimindo `UPPERCUT -125%`, `COMBO_B14 -87%` e `COMBO_F34 -56%`).
+  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, `+167,5%` a `+258%` líquido)**, **`DASH_FORWARD` (`>0.42`, `+13,8%`)**, **`SPEAR_COMBO` puro (`>0.42`)** e **`SPECIAL_PROJECTILE`** sem travar em guarda à distância (`54,9%` de bloqueio em `FAR` cortado no Ciclo #26).
+  - Defesa ativa: **`BLOCK_HIGH > BLOCK_LOW` apenas no curto/médio** (`block_commit_steps=2` até `0.42`, `1` acima de `0.42`) com trava anti-tartaruga `block_streak >= 2`.
+  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_112`**, **`LOW_MIXUP`**, **`OVERHEAD_STRIKE`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`COMBO_212` reduzido e `SPEAR_AMP_COMBO` removido).
   - Memória `recent_attacks(maxlen=8)` e `recent_punished(maxlen=3)` mantém a entropia alta (`~1.5–2.5`) para impedir *Bloqueio Perfeito* da CPU.
 - **Guarda Dinâmica Balanceada (`BLOCK_HIGH` / `BLOCK_LOW`):**
   - Viés equalizado (`+0.3` / `+0.3`) com `preferred_block` inicial em `BLOCK_HIGH` e alternância automática para `BLOCK_LOW` por 2 passos contínuos ao sofrer ataques baixos (*Slide*) antes de contra-atacar.
