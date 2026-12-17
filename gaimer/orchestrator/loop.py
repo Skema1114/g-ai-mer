@@ -106,17 +106,17 @@ def _apply_distance_bias(bias_vec: np.ndarray, dist: float, guard_break: bool = 
             bias_vec[int(passive_id)] -= 5.0
 
     if dist > 0.34:
-        # Far range: controlled JUMP_FORWARD (>0.37), JUMPKICK_COMBO (>0.46), or Hellport Amp (>0.54); trim leaks
+        # Far range: advance cleanly with JUMP_FORWARD (>0.36) or JUMPKICK_COMBO (>0.42); stop passive turtle blocking
         for act, val in (
-            (FightAction.HELLPORT_AMP_COMBO, 1.3 if dist > 0.54 else -2.6),
-            (FightAction.JUMPKICK_COMBO, 0.8 if dist > 0.46 else -2.0),
-            (FightAction.JUMP_FORWARD, 0.8 if dist > 0.37 else -1.2),
-            (FightAction.WALK_FORWARD, 0.1 if dist > 0.43 else -1.2),
-            (FightAction.BLOCK_LOW, 0.8),
-            (FightAction.BLOCK_HIGH, 0.5),
-            (FightAction.DASH_FORWARD, -1.6),
+            (FightAction.JUMP_FORWARD, 1.3 if dist > 0.36 else -1.0),
+            (FightAction.JUMPKICK_COMBO, 1.2 if dist > 0.42 else -1.8),
+            (FightAction.HELLPORT_AMP_COMBO, 1.0 if dist > 0.54 else -2.6),
+            (FightAction.WALK_FORWARD, 0.2 if dist > 0.44 else -1.2),
+            (FightAction.BLOCK_LOW, 0.2),
+            (FightAction.BLOCK_HIGH, 0.1),
+            (FightAction.DASH_FORWARD, -1.8),
             (FightAction.SPEAR_AMP_COMBO, -2.4),
-            (FightAction.SPEAR_COMBO, -3.2),
+            (FightAction.SPEAR_COMBO, -3.0),
             (FightAction.SPECIAL_PROJECTILE, -3.0),
             (FightAction.COMBO_F34, -1.4),
             (FightAction.BACK_PUNCH, -2.2),
@@ -138,31 +138,31 @@ def _apply_distance_bias(bias_vec: np.ndarray, dist: float, guard_break: bool = 
             if int(act) < n:
                 bias_vec[int(act)] += val
     elif dist >= 0.21:
-        # Mid range: COMBO_112, LOW_MIXUP, FRONT_KICK, COMBO_212, light F34; keep slow D+2/B+2 rare (~3%)
+        # Mid range: keep constant pressure (COMBO_112, LOW_MIXUP, COMBO_212, UPPERCUT, BACK_KICK, B+2); no turtle
         for act, val in (
-            (FightAction.LOW_MIXUP, 2.7 if guard_break else 2.5),
-            (FightAction.COMBO_112, 2.6),
-            (FightAction.COMBO_212, 1.0),
-            (FightAction.FRONT_KICK, 0.9),
+            (FightAction.COMBO_112, 2.7),
+            (FightAction.LOW_MIXUP, 2.3 if guard_break else 2.1),
+            (FightAction.COMBO_212, 1.3),
+            (FightAction.UPPERCUT, 0.8),
+            (FightAction.BACK_KICK, 0.5),
             (FightAction.COMBO_F34, 0.5),
-            (FightAction.UPPERCUT, 0.4),
-            (FightAction.OVERHEAD_STRIKE, 0.3),
-            (FightAction.BLOCK_LOW, 0.7),
-            (FightAction.BLOCK_HIGH, 0.5),
-            (FightAction.JUMP_FORWARD, -1.4),
+            (FightAction.OVERHEAD_STRIKE, 0.4),
+            (FightAction.JUMP_FORWARD, -0.8),
+            (FightAction.BLOCK_LOW, 0.1),
+            (FightAction.BLOCK_HIGH, 0.0),
+            (FightAction.FRONT_KICK, -1.4),
             (FightAction.DASH_FORWARD, -2.8),
             (FightAction.WALK_FORWARD, -1.6),
             (FightAction.BACK_PUNCH, -1.4),
-            (FightAction.COMBO_B14, -1.8),
+            (FightAction.COMBO_B14, -2.2),
             (FightAction.JUMPKICK_COMBO, -2.0),
-            (FightAction.BACK_KICK, -0.6),
-            (FightAction.SWEEP, -2.6),
+            (FightAction.SWEEP, -3.2),
             (FightAction.SPECIAL_COMBO, -3.5),
             (FightAction.HELLPORT_AMP_COMBO, -3.0),
             (FightAction.SPECIAL_PROJECTILE, -3.2),
             (FightAction.SPEAR_AMP_COMBO, -3.2),
             (FightAction.SPEAR_COMBO, -3.5),
-            (FightAction.THROW, -2.8),
+            (FightAction.THROW, -3.2),
             (FightAction.FRONT_PUNCH, -2.4),
             (FightAction.WALK_BACK, -2.8),
             (FightAction.TELEPORT_STRIKE, -3.0),
@@ -171,26 +171,26 @@ def _apply_distance_bias(bias_vec: np.ndarray, dist: float, guard_break: bool = 
             if int(act) < n:
                 bias_vec[int(act)] += val
     else:
-        # Point-blank: 7f COMBO_112, LOW_MIXUP, 50% COMBO_212, FRONT_KICK, BACK_KICK, 30% guard-break THROW; rare D+2/B+2
-        throw_bias = 1.2 if (guard_break and dist <= 0.18) else -0.9
+        # Point-blank: fast 7f COMBO_112, undefeated COMBO_212, LOW_MIXUP, D+2 UPPERCUT, B+3 BACK_KICK; trim THROW & turtle
+        throw_bias = -0.8 if (guard_break and dist <= 0.15) else -2.6
         for act, val in (
             (FightAction.COMBO_112, 3.1),
-            (FightAction.LOW_MIXUP, 2.7),
-            (FightAction.COMBO_212, 1.1),
-            (FightAction.FRONT_KICK, 1.0),
+            (FightAction.LOW_MIXUP, 2.3),
+            (FightAction.COMBO_212, 1.5),
+            (FightAction.UPPERCUT, 0.9),
+            (FightAction.BACK_KICK, 0.6),
+            (FightAction.OVERHEAD_STRIKE, 0.4),
             (FightAction.THROW, throw_bias),
-            (FightAction.UPPERCUT, 0.5),
-            (FightAction.OVERHEAD_STRIKE, 0.3),
-            (FightAction.BACK_KICK, 0.3),
-            (FightAction.BLOCK_LOW, 0.8),
-            (FightAction.BLOCK_HIGH, 0.6),
+            (FightAction.BLOCK_LOW, 0.2),
+            (FightAction.BLOCK_HIGH, 0.1),
+            (FightAction.FRONT_KICK, -1.4),
             (FightAction.JUMP_FORWARD, -1.8),
             (FightAction.JUMPKICK_COMBO, -2.0),
             (FightAction.COMBO_F34, -1.2),
             (FightAction.BACK_PUNCH, -1.2),
-            (FightAction.COMBO_B14, -1.8),
+            (FightAction.COMBO_B14, -2.2),
             (FightAction.WALK_FORWARD, -1.8),
-            (FightAction.SWEEP, -2.4),
+            (FightAction.SWEEP, -3.2),
             (FightAction.SPECIAL_COMBO, -3.5),
             (FightAction.SPECIAL_PROJECTILE, -3.5),
             (FightAction.HELLPORT_AMP_COMBO, -3.0),
@@ -536,7 +536,7 @@ def run_live_agent(
                     forbidden_list.append(int(FightAction.FATAL_BLOW))
                 if last_attack is not None and repeat_attack_streak >= max_repeat_attack:
                     forbidden_list.append(last_attack)
-                if block_streak >= 4 and block_commit_steps == 0:
+                if block_streak >= 2 and block_commit_steps == 0:
                     forbidden_list.extend(
                         [int(FightAction.BLOCK_LOW), int(FightAction.BLOCK_HIGH)]
                     )
@@ -645,7 +645,7 @@ def run_live_agent(
                         preferred_block = FightAction.BLOCK_HIGH
                     elif act_enum == FightAction.BLOCK_HIGH:
                         preferred_block = FightAction.BLOCK_LOW
-                    block_commit_steps = 3
+                    block_commit_steps = 1
                     if act_enum in OFFENSIVE_ACTIONS or act_enum == FightAction.JUMP_FORWARD:
                         recent_punished.append(action)
                     print(

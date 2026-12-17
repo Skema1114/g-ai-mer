@@ -118,12 +118,12 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Espaçamento Dinâmico (`_apply_distance_bias`):**
-  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames), `LOW_MIXUP` (`F+4,2,3`), `COMBO_212` (`2,1,2`, `50%` de conversão), `FRONT_KICK` (`3`), `THROW` em quebra de guarda (`30%` de conversão), com `UPPERCUT` (`D+2`) e `OVERHEAD_STRIKE` (`B+2`) dosados sem spam.
-  - Médio alcance (`0.21..0.34`): pressão com `LOW_MIXUP` (`F+4`), `COMBO_112`, `COMBO_212`, `FRONT_KICK` e `COMBO_F34` leve (com trava anti-spam de pulo e dash).
-  - Longo alcance (`>0.34`): `HELLPORT_AMP_COMBO` (`>0.54`), `JUMPKICK_COMBO` (`>0.46`) e aproximação controlada via `JUMP_FORWARD` (`>0.37`, limitado em `recent_attacks`).
+  - Curto alcance (`<0.21`): `COMBO_112` (`1,1,2` em 7 frames), `LOW_MIXUP` (`F+4,2,3`), `COMBO_212` (`2,1,2`, "Banido"), `UPPERCUT` (`D+2`), `BACK_KICK` (`B+3`) e `OVERHEAD_STRIKE` (`B+2` rotacionado).
+  - Médio alcance (`0.21..0.34`): pressão contínua com `COMBO_112`, `LOW_MIXUP` dosado, `COMBO_212`, `UPPERCUT`, `BACK_KICK` e `COMBO_F34` leve.
+  - Longo alcance (`>0.34`): aproximação aérea via `JUMP_FORWARD` (`>0.36`), `JUMPKICK_COMBO` (`>0.42`) e `HELLPORT_AMP_COMBO` (`>0.54`).
   - `FATAL_BLOW` (`LT+RT`) restrito a hit-confirm / contra-ataque quando `P1_HP <= 31%` e `dist <= 0.34`.
-- **Bloqueio Adaptativo & Hit-Confirm:**
-  - Alterna dinamicamente entre `BLOCK_HIGH` (defende Overheads `F+2` / `B+3,2` e highs/mids) e `BLOCK_LOW` (defende Slides/Lows), sustentando a guarda em strings rápidas antes de responder com `1,1,2` / `LOW_MIXUP`.
+- **Bloqueio Reativo de Alta Frequência & Hit-Confirm:**
+  - Alterna entre `BLOCK_HIGH` e `BLOCK_LOW` com trava anti-tartaruga (`block_commit_steps = 1`, proibindo mais de 2 bloqueios passivos seguidos) para defender rápido e já disparar contra-ataque `COMBO_112` / `LOW_MIXUP`.
 - **Recuperação Automática de Pause / Menu (`MenuNavigator` + Fallback Determinístico):**
   - Se o jogo entrar em tela de Pause, Lista de Golpes ou pós-luta (`MatchPhase.MENU`), combina o modelo de visão (`start`/`bk`/`fk`) com um ciclo determinístico (`Start` -> `bk` Bolinha/B -> `Esc` -> `fk` A/X) até retornar ao combate.
 - **Telemetria, Estudo do Oponente e Registro de Flawless com Horário:**
