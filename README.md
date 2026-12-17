@@ -118,11 +118,12 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - PPO online em GPU (`CUDA` na RTX 4070) com `ent_coef: 0.10`, piso de temperatura (`1.25–1.35`), memória de ataques recentes (`recent_attacks`) e penalidade em golpes punidos (`recent_punished`) para impedir que a CPU leia repetições.
   - Proteção monotônica de `checkpoints/mk11/best.pt`: o arquivo só é substituído quando o retorno do rollout (`rollout_reward`) iguala ou supera o melhor checkpoint histórico salvo.
 - **Arsenal Oficial do Scorpion (`gaimer/input/actions.py`) & Sinergia `7f` + Mixup Anti-CPU (`Very Hard`):**
-  - Experimento comparativo (Ciclos #21 e #22) provou a sinergia entre velocidade de **7 frames** (`COMBO_112`) para impedir *mashes* da CPU no perto e aberturas seguras de médio/baixo alcance:
-  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, checagem rápida / pós-bloqueio)**, **`LOW_MIXUP` (`F+4,2,3`)**, **`BACK_KICK` (`B+3`)**, **`FRONT_KICK` (`3`)** e `OVERHEAD_STRIKE` (`B+2` raro).
-  - Médio alcance (`0.21..0.34`): pressão controlada com **`LOW_MIXUP`**, **`COMBO_112`**, **`BACK_KICK`** e **`FRONT_KICK`** (evitando aberturas lentas de 13–22f como `F34` / `B14` no neutro).
-  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, picos de `34,9%`)**, **`HELLPORT_AMP_COMBO` (`>0.56`)** e `JUMP_FORWARD` (`>0.40`).
-  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_212` (`2,1,2`)**, **`COMBO_112`**, **`SPEAR_AMP_COMBO`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)**.
+  - Experimentos comparativos (Ciclos #21–#24) comprovaram a sinergia entre velocidade de **7 frames** (`COMBO_112`) para impedir *mashes* da CPU no perto e aberturas seguras de médio/baixo alcance:
+  - Curto alcance (`<0.21`): **`COMBO_112` (`1,1,2` em 7f, checagem rápida / pós-bloqueio)**, **`LOW_MIXUP` (`F+4,2,3`)**, **`BACK_KICK` (`B+3`)**, **`FRONT_KICK` (`3`)**, `OVERHEAD_STRIKE` (`B+2` raro) e `SWEEP` (`D+4` raro, `#1 EMA = +0.1296` em 5.508 steps).
+  - Médio alcance (`0.21..0.34`): pressão controlada com **`LOW_MIXUP`**, **`COMBO_112`**, **`BACK_KICK`**, **`FRONT_KICK`** e `SWEEP` pontual (evitando aberturas lentas de 13–22f como `F34` / `B14` no neutro e podando `HELLPORT_AMP_COMBO` após `-140%` de vazamento em 5.508 steps).
+  - Longo alcance (`>0.34`): **`JUMPKICK_COMBO` (`>0.36`, picos de `34,9%`)** e **`HELLPORT_AMP_COMBO` (`>0.56`, dosado)**.
+  - Defesa ativa: **`BLOCK_HIGH > BLOCK_LOW`** validado nos `5.508` steps do Ciclo #23 (`11–8`, recorde PPO `+32,80`) com trava anti-tartaruga `block_streak >= 2`.
+  - Extensores pós-*hit-confirm* (`combo_follow_steps > 0`): **`COMBO_212` (`2,1,2`)**, **`COMBO_112`** e **`FATAL_BLOW` (`LT+RT`, quando `P1_HP <= 31%` e `dist <= 0.32`)** (`SPEAR_AMP_COMBO` removido do pós-hit no Ciclo #24 após `-93,3%` de whiff pós-knockdown).
   - Memória `recent_attacks(maxlen=8)` e `recent_punished(maxlen=3)` mantém a entropia alta (`~1.5–2.5`) para impedir *Bloqueio Perfeito* da CPU.
 - **Guarda Dinâmica Balanceada (`BLOCK_HIGH` / `BLOCK_LOW`):**
   - Viés equalizado (`+0.3` / `+0.3`) com `preferred_block` inicial em `BLOCK_HIGH` e alternância automática para `BLOCK_LOW` por 2 passos contínuos ao sofrer ataques baixos (*Slide*) antes de contra-atacar.
