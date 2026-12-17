@@ -106,105 +106,105 @@ def _apply_distance_bias(bias_vec: np.ndarray, dist: float, guard_break: bool = 
             bias_vec[int(passive_id)] -= 5.0
 
     if dist > 0.34:
-        # Far range: JUMPKICK_COMBO (+2.4), DASH_FORWARD (+13.8%), SPEAR_COMBO (-0.8); cut 54.9% full-screen blocking
+        # Far range: Cycle #23 58%-win base (JUMPKICK_COMBO +2.0, JUMP_FORWARD +0.4) with trimmed HELLPORT_AMP (-0.4) & BLOCK_HIGH (+0.3) > BLOCK_LOW (+0.1)
         for act, val in (
-            (FightAction.JUMPKICK_COMBO, 2.4 if dist > 0.36 else -1.2),
-            (FightAction.DASH_FORWARD, -0.2 if dist > 0.42 else -2.0),
-            (FightAction.WALK_FORWARD, -0.6 if dist > 0.42 else -2.0),
-            (FightAction.SPEAR_COMBO, -0.8 if dist > 0.42 else -3.0),
-            (FightAction.HELLPORT_AMP_COMBO, -1.0 if dist > 0.54 else -3.2),
-            (FightAction.SPECIAL_PROJECTILE, -1.4 if dist > 0.46 else -2.8),
-            (FightAction.JUMP_FORWARD, -0.9 if dist > 0.44 else -1.5),
-            (FightAction.BLOCK_HIGH, -1.4 if dist > 0.40 else 0.1),
-            (FightAction.BLOCK_LOW, -1.6 if dist > 0.40 else -0.2),
-            (FightAction.SPEAR_AMP_COMBO, -3.8),
-            (FightAction.COMBO_F34, -3.2),
-            (FightAction.COMBO_B14, -3.2),
-            (FightAction.BACK_PUNCH, -2.6),
-            (FightAction.BACK_KICK, -1.8),
-            (FightAction.WALK_BACK, -3.2),
+            (FightAction.JUMPKICK_COMBO, 2.0 if dist > 0.36 else -1.2),
+            (FightAction.HELLPORT_AMP_COMBO, -0.4 if dist > 0.56 else -2.8),
+            (FightAction.JUMP_FORWARD, 0.4 if dist > 0.40 else -1.2),
+            (FightAction.SPEAR_COMBO, -1.6 if dist > 0.44 else -3.2),
+            (FightAction.BLOCK_HIGH, 0.3),
+            (FightAction.BLOCK_LOW, 0.1),
+            (FightAction.SPECIAL_PROJECTILE, -2.6),
+            (FightAction.WALK_FORWARD, -2.2),
+            (FightAction.DASH_FORWARD, -2.4),
+            (FightAction.SPEAR_AMP_COMBO, -3.2),
+            (FightAction.COMBO_F34, -1.8),
+            (FightAction.BACK_PUNCH, -2.4),
+            (FightAction.BACK_KICK, -2.0),
+            (FightAction.WALK_BACK, -2.8),
             (FightAction.SPECIAL_COMBO, -3.5),
             (FightAction.THROW, -5.0),
             (FightAction.FRONT_PUNCH, -4.0),
             (FightAction.FRONT_KICK, -3.5),
             (FightAction.COMBO_112, -3.5),
             (FightAction.COMBO_212, -3.5),
-            (FightAction.UPPERCUT, -3.8),
-            (FightAction.SWEEP, -3.8),
+            (FightAction.COMBO_B14, -2.8),
+            (FightAction.UPPERCUT, -3.5),
+            (FightAction.SWEEP, -3.5),
             (FightAction.LOW_MIXUP, -1.8),
             (FightAction.OVERHEAD_STRIKE, -1.8),
-            (FightAction.JUMP_BACK, -3.8),
-            (FightAction.TELEPORT_STRIKE, -3.6),
-            (FightAction.ROLL_ESCAPE, -3.8),
+            (FightAction.JUMP_BACK, -3.2),
+            (FightAction.TELEPORT_STRIKE, -3.2),
+            (FightAction.ROLL_ESCAPE, -3.2),
         ):
             if int(act) < n:
                 bias_vec[int(act)] += val
     elif dist >= 0.21:
-        # Mid range: balanced LOW_MIXUP + OVERHEAD + tempered FK/112/1; starve UPPERCUT (-125%), B14 (-87%), F34 (-56%)
+        # Mid range: Cycle #23 58%-win base (LOW_MIXUP +2.1..+2.3, 7f 112 +1.4, B+3 +0.9, FK +0.4, rare B+2 +0.1 & SWEEP -1.6)
         for act, val in (
-            (FightAction.LOW_MIXUP, 1.4 if guard_break else 1.2),
-            (FightAction.COMBO_112, 1.2),
-            (FightAction.OVERHEAD_STRIKE, 0.9),
+            (FightAction.LOW_MIXUP, 2.3 if guard_break else 2.1),
+            (FightAction.COMBO_112, 1.4),
+            (FightAction.BACK_KICK, 0.9),
             (FightAction.FRONT_KICK, 0.4),
-            (FightAction.FRONT_PUNCH, 0.2),
-            (FightAction.BACK_KICK, -0.4),
-            (FightAction.SWEEP, -0.2),
-            (FightAction.BLOCK_HIGH, 0.2),
-            (FightAction.BLOCK_LOW, -0.1),
-            (FightAction.COMBO_212, -0.8),
-            (FightAction.UPPERCUT, -2.2),
-            (FightAction.COMBO_F34, -3.2),
-            (FightAction.COMBO_B14, -3.2),
-            (FightAction.JUMP_FORWARD, -1.4),
-            (FightAction.DASH_FORWARD, -2.0),
-            (FightAction.WALK_FORWARD, -1.8),
-            (FightAction.BACK_PUNCH, -2.6),
+            (FightAction.OVERHEAD_STRIKE, 0.1),
+            (FightAction.BLOCK_HIGH, 0.3),
+            (FightAction.BLOCK_LOW, 0.1),
+            (FightAction.SWEEP, -1.6),
+            (FightAction.COMBO_212, -0.4),
+            (FightAction.UPPERCUT, -0.8),
+            (FightAction.COMBO_F34, -1.8),
+            (FightAction.COMBO_B14, -1.8),
+            (FightAction.JUMP_FORWARD, -1.2),
+            (FightAction.DASH_FORWARD, -2.8),
+            (FightAction.WALK_FORWARD, -2.2),
+            (FightAction.BACK_PUNCH, -1.8),
             (FightAction.JUMPKICK_COMBO, -1.2),
             (FightAction.SPECIAL_COMBO, -3.5),
             (FightAction.HELLPORT_AMP_COMBO, -3.2),
-            (FightAction.SPECIAL_PROJECTILE, -3.2),
-            (FightAction.SPEAR_AMP_COMBO, -3.8),
+            (FightAction.SPECIAL_PROJECTILE, -3.4),
+            (FightAction.SPEAR_AMP_COMBO, -3.5),
             (FightAction.SPEAR_COMBO, -3.5),
             (FightAction.THROW, -3.0),
-            (FightAction.WALK_BACK, -3.2),
-            (FightAction.TELEPORT_STRIKE, -3.6),
-            (FightAction.ROLL_ESCAPE, -3.8),
-            (FightAction.JUMP_BACK, -3.8),
+            (FightAction.FRONT_PUNCH, -2.0),
+            (FightAction.WALK_BACK, -2.8),
+            (FightAction.TELEPORT_STRIKE, -3.2),
+            (FightAction.ROLL_ESCAPE, -3.2),
+            (FightAction.JUMP_BACK, -3.2),
         ):
             if int(act) < n:
                 bias_vec[int(act)] += val
     else:
-        # Point-blank: LOW_MIXUP, fast 7f jab/112, OVERHEAD; starve UPPERCUT (-125%), B14 (-87%), F34 (-56%)
+        # Point-blank: Cycle #23 58%-win base (7f 112 +2.1, LOW_MIXUP +2.2, FK +0.5, rare B+2 +0.1 & SWEEP -1.6, cut Uppercut)
         throw_bias = 0.2 if (guard_break and dist <= 0.17) else -2.2
         for act, val in (
-            (FightAction.LOW_MIXUP, 1.8),
-            (FightAction.COMBO_112, 1.4),
-            (FightAction.FRONT_PUNCH, 0.6),
-            (FightAction.OVERHEAD_STRIKE, 0.8),
-            (FightAction.FRONT_KICK, 0.4),
-            (FightAction.BACK_KICK, -0.6),
-            (FightAction.SWEEP, -0.1),
+            (FightAction.LOW_MIXUP, 2.2),
+            (FightAction.COMBO_112, 2.1),
+            (FightAction.BACK_KICK, 0.4),
+            (FightAction.FRONT_KICK, 0.5),
+            (FightAction.OVERHEAD_STRIKE, 0.1),
             (FightAction.THROW, throw_bias),
-            (FightAction.BLOCK_HIGH, 0.2),
-            (FightAction.BLOCK_LOW, -0.1),
-            (FightAction.UPPERCUT, -2.2),
-            (FightAction.COMBO_212, -0.8),
-            (FightAction.COMBO_F34, -3.2),
-            (FightAction.COMBO_B14, -3.2),
-            (FightAction.BACK_PUNCH, -2.6),
+            (FightAction.BLOCK_HIGH, 0.3),
+            (FightAction.BLOCK_LOW, 0.1),
+            (FightAction.UPPERCUT, -0.8),
+            (FightAction.SWEEP, -1.6),
+            (FightAction.COMBO_212, -0.4),
+            (FightAction.COMBO_F34, -1.8),
+            (FightAction.COMBO_B14, -1.8),
+            (FightAction.BACK_PUNCH, -1.8),
             (FightAction.JUMP_FORWARD, -1.8),
             (FightAction.JUMPKICK_COMBO, -1.8),
             (FightAction.WALK_FORWARD, -2.2),
             (FightAction.SPECIAL_COMBO, -3.5),
             (FightAction.SPECIAL_PROJECTILE, -3.5),
             (FightAction.HELLPORT_AMP_COMBO, -3.2),
-            (FightAction.SPEAR_AMP_COMBO, -3.8),
-            (FightAction.WALK_BACK, -3.2),
-            (FightAction.TELEPORT_STRIKE, -3.6),
-            (FightAction.ROLL_ESCAPE, -3.8),
+            (FightAction.SPEAR_AMP_COMBO, -3.5),
+            (FightAction.FRONT_PUNCH, -2.0),
+            (FightAction.WALK_BACK, -3.0),
+            (FightAction.TELEPORT_STRIKE, -3.2),
+            (FightAction.ROLL_ESCAPE, -3.2),
             (FightAction.DASH_FORWARD, -2.8),
             (FightAction.SPEAR_COMBO, -3.5),
-            (FightAction.JUMP_BACK, -3.8),
+            (FightAction.JUMP_BACK, -3.2),
         ):
             if int(act) < n:
                 bias_vec[int(act)] += val
@@ -499,7 +499,7 @@ def run_live_agent(
                 if hud.p1_meter < 0.35 and int(FightAction.ROLL_ESCAPE) < model.num_actions:
                     bias_vec[int(FightAction.ROLL_ESCAPE)] -= 2.0
                 if (
-                    active_stance in {"rushdown", "mixup_throw", "finish_him", "aggressive", "combo_punish"}
+                    active_stance in {"rushdown", "mixup_throw", "finish_him", "aggressive"}
                     and block_commit_steps == 0
                 ):
                     for blk in (FightAction.BLOCK_LOW, FightAction.BLOCK_HIGH):
@@ -507,12 +507,12 @@ def run_live_agent(
                             bias_vec[int(blk)] -= 0.9
 
                 if combo_follow_steps > 0:
-                    # Convert hit-confirm into proven confirm tools (avoid 0/11 COMBO_212 overload)
+                    # Cycle #23 hit-confirm extenders WITHOUT Spear Amp knockdown whiff
                     for act, boost in (
+                        (FightAction.COMBO_212, 2.8),
                         (FightAction.COMBO_112, 2.9),
-                        (FightAction.LOW_MIXUP, 2.5),
-                        (FightAction.OVERHEAD_STRIKE, 1.8),
-                        (FightAction.COMBO_212, 1.6),
+                        (FightAction.LOW_MIXUP, 2.3),
+                        (FightAction.OVERHEAD_STRIKE, 1.4),
                     ):
                         if int(act) < model.num_actions:
                             bias_vec[int(act)] += boost
@@ -526,11 +526,11 @@ def run_live_agent(
                     if est_dist < 0.20:
                         bias_vec[int(FightAction.COMBO_112)] += 2.9
                         bias_vec[int(FightAction.LOW_MIXUP)] += 2.0
-                        bias_vec[int(FightAction.FRONT_PUNCH)] += 1.6
+                        bias_vec[int(FightAction.BACK_KICK)] += 1.0
                     else:
-                        bias_vec[int(FightAction.LOW_MIXUP)] += 2.0
-                        bias_vec[int(FightAction.JUMPKICK_COMBO)] += 1.9
-                        bias_vec[int(FightAction.FRONT_KICK)] += 0.6
+                        bias_vec[int(FightAction.LOW_MIXUP)] += 2.5
+                        bias_vec[int(FightAction.BACK_KICK)] += 1.6
+                        bias_vec[int(FightAction.JUMPKICK_COMBO)] += 1.6
 
                 forbidden_list: list[int] = [
                     int(FightAction.IDLE),
@@ -650,7 +650,7 @@ def run_live_agent(
                         preferred_block = FightAction.BLOCK_HIGH
                     elif act_enum == FightAction.BLOCK_HIGH:
                         preferred_block = FightAction.BLOCK_LOW
-                    block_commit_steps = 1 if est_dist > 0.42 else 2
+                    block_commit_steps = 2
                     if act_enum in OFFENSIVE_ACTIONS or act_enum == FightAction.JUMP_FORWARD:
                         recent_punished.append(action)
                     print(
