@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gAImer — Histórico Completo de Combates MK11 (Scorpion vs Sub-Zero Very Hard)</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131822;
+      --panel-2: #1a2130;
+      --border: #273246;
+      --text: #e6edf7;
+      --muted: #93a1b8;
+      --gold: #f5b942;
+      --green: #3ddc97;
+      --red: #ff5c77;
+      --blue: #58a6ff;
+      --purple: #b388ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #1d1520 0%, var(--bg) 42%);
+      color: var(--text);
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      line-height: 1.45;
+      padding: 24px;
+    }
+    .container { max-width: 1380px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.02em; }
+    h1 span.brand { color: var(--gold); }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 0.82rem; color: var(--text);
+    }
+    .badge strong { color: var(--gold); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; margin: 6px 0 4px; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .gold { color: var(--gold); }
+    .blue { color: var(--blue); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    h3 { font-size: 1rem; margin: 0 0 10px; }
+
+    .bar-list { display: flex; flex-direction: column; gap: 9px; }
+    .bar-item { display: grid; grid-template-columns: 175px 1fr 95px; align-items: center; gap: 10px; font-size: 0.85rem; }
+    .bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-label small { color: var(--muted); display: block; font-size: 0.74rem; }
+    .bar-track { background: #0e131c; border: 1px solid var(--border); height: 12px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .chart-wrap { overflow-x: auto; }
+    svg.timeline { width: 100%; min-width: 760px; height: 260px; display: block; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    button.filter-btn {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.83rem;
+    }
+    button.filter-btn.active { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 600; }
+    input.search {
+      background: #0e131c; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.86rem; min-width: 240px;
+    }
+
+    .table-wrap { overflow-x: auto; max-height: 620px; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    thead th {
+      position: sticky; top: 0; background: var(--panel-2); color: var(--muted);
+      text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border);
+      cursor: pointer; user-select: none; white-space: nowrap;
+    }
+    thead th:hover { color: var(--gold); }
+    thead th.num, tbody td.num { text-align: right; }
+    tbody tr { border-bottom: 1px solid #1d2534; }
+    tbody tr:hover { background: #192131; }
+    tbody td { padding: 8px 10px; white-space: nowrap; }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem;
+      background: #202a3c; color: var(--muted); margin-left: 6px;
+    }
+    .tag.attack { color: #ffd166; background: rgba(245, 185, 66, 0.13); }
+    .tag.defense { color: #7cc4ff; background: rgba(88, 166, 255, 0.13); }
+    .tag.movement { color: #c7a4ff; background: rgba(179, 136, 255, 0.13); }
+
+    .milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .milestone { background: var(--panel-2); border-left: 3px solid var(--gold); border-radius: 8px; padding: 10px 14px; }
+    .milestone-time { color: var(--gold); font-size: 0.78rem; font-weight: 700; }
+    .milestone-title { font-weight: 600; margin: 2px 0 4px; }
+    .milestone-desc { color: var(--muted); font-size: 0.82rem; }
+    footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1><span class="brand">gAImer</span> — Histórico Completo MK11 (Picada Mortal vs Gelo Puríssimo)</h1>
+        <div class="subtitle">Consolidação automática dos logs reais da madrugada inteira (`00:36`–`07:38` BRT, 17/12/2026) contra CPU Sub-Zero no Muito Difícil.</div>
+      </div>
+      <div class="badge-row">
+        <span class="badge">Recorde PPO: <strong>+40,08</strong> (Ciclo #31)</span>
+        <span class="badge">Melhor Win Rate: <strong>69,2% / 9–4</strong> (Ciclo #30)</span>
+        <span class="badge">Checkpoint Final: <strong>best.pt</strong></span>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>O que Mais Acertou — Top Taxa de Acerto (%) <span class="tag attack">min. 100 golpes</span></h2>
+        <div class="bar-list" id="hit-rate-bars"></div>
+      </div>
+      <div class="card">
+        <h2>Maior Volume de Dano Causado (%)</h2>
+        <div class="bar-list" id="dmg-dealt-bars"></div>
+      </div>
+      <div class="card">
+        <h2>Melhor Saldo Líquido (Causado − Sofrido)</h2>
+        <div class="bar-list" id="best-net-bars"></div>
+      </div>
+      <div class="card">
+        <h2>O que Mais Errou / Vazou (Maior Prejuízo Líquido)</h2>
+        <div class="bar-list" id="worst-net-bars"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 24px;">
+      <h2>Evolução nas 36 Sessões da Madrugada (Paridade de Dano % &amp; Taxa de Bloqueio %)</h2>
+      <div class="subtitle" style="margin-bottom: 10px;">Linha dourada: Paridade de dano (`Causado / Sofrido %`, meta >= 100%). Linha azul: Bloqueio (`%` do tempo, queda de ~49% para ~33–37%).</div>
+      <div class="chart-wrap" id="timeline-chart"></div>
+    </section>
+
+    <section class="grid-3" id="dist-and-human"></section>
+
+    <section class="card" style="margin-bottom: 24px;">
+      <h2>Todos os 28 Comandos &amp; Golpes — Quantidade, Acertos e Saldo</h2>
+      <div class="controls">
+        <div class="btn-group">
+          <button class="filter-btn active" data-cat="all">Todos</button>
+          <button class="filter-btn" data-cat="attack">Ataques &amp; Combos</button>
+          <button class="filter-btn" data-cat="defense">Guarda &amp; Fuga</button>
+          <button class="filter-btn" data-cat="movement">Movimento</button>
+        </div>
+        <input class="search" id="search-input" type="text" placeholder="Filtrar golpe ou comando (ex: 112, F+4, LOW)..." />
+      </div>
+      <div class="table-wrap">
+        <table id="moves-table">
+          <thead>
+            <tr>
+              <th data-col="action">Golpe / Ação</th>
+              <th>Comando MK11</th>
+              <th class="num" data-col="count">Qtd. Golpes</th>
+              <th class="num" data-col="share">% Uso</th>
+              <th class="num" data-col="hits">Acertos</th>
+              <th class="num" data-col="hit_rate">Taxa %</th>
+              <th class="num" data-col="dealt">Dano Causado</th>
+              <th class="num" data-col="taken">Dano Sofrido</th>
+              <th class="num" data-col="net">Saldo Líquido ▼</th>
+              <th class="num" data-col="close_net">Curto</th>
+              <th class="num" data-col="mid_net">Médio</th>
+              <th class="num" data-col="far_net">Longo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 24px;">
+      <h2>Linha do Tempo dos Ciclos &amp; Descobertas (`00:36`–`07:38` BRT)</h2>
+      <div class="milestone-grid" id="milestones"></div>
+    </section>
+
+    <section class="card">
+      <h2>Todas as 36 Sessões Gravadas (`logs/history/session_*.jsonl`)</h2>
+      <div class="table-wrap" style="max-height: 420px;">
+        <table id="sessions-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Horário</th>
+              <th>Arquivo</th>
+              <th class="num">Steps</th>
+              <th class="num">Acertos</th>
+              <th class="num">Hit% Ativo</th>
+              <th class="num">Bloqueio%</th>
+              <th class="num">Causado</th>
+              <th class="num">Sofrido</th>
+              <th class="num">Saldo</th>
+              <th class="num">Paridade</th>
+              <th class="num">KOs Dados / Tomados</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>Gerado a partir de 36 arquivos JSONL da IA (`81.759` steps) + 1 sessão humana (`7.320` steps) do projeto gAImer.</footer>
+  </div>
+
+  <script>
+    const DATA = {"summary": {"sessions": 36, "total_steps": 81759, "total_hits": 5446, "total_dealt": 55551.1, "total_taken": 69250.7, "total_net": -13699.6, "overall_parity": 80.2, "p2_kos": 2078, "p1_kos": 3623, "human": {"steps": 7320, "hits": 128, "dealt": 1931.0, "taken": 2523.0, "block_rate": 16.5, "parity": 76.5}}, "dist": [{"zone": "Curto (<0.22)", "steps": 11964, "share": 14.6, "hits": 829, "dealt": 8192.9, "taken": 9315.6, "net": -1122.7, "parity": 87.9}, {"zone": "Médio (0.22–0.36)", "steps": 28278, "share": 34.6, "hits": 2943, "dealt": 26071.7, "taken": 37551.4, "net": -11479.7, "parity": 69.4}, {"zone": "Longo (>0.36)", "steps": 41517, "share": 50.8, "hits": 1674, "dealt": 21286.5, "taken": 22383.7, "net": -1097.2, "parity": 95.1}], "moves": [{"action": "JUMPKICK_COMBO", "name": "Voadora + Combo", "cmd": "Pulo Frente + 3 -> 1,1,2", "category": "attack", "count": 2702, "share": 3.3, "hits": 381, "hit_rate": 14.1, "dealt": 6109.1, "taken": 5257.2, "net": 851.9, "avg_dealt": 16.0, "close_net": 16.6, "mid_net": -44.8, "far_net": 880.1}, {"action": "JUMP_FORWARD", "name": "Pulo Frente", "cmd": "Cima-Frente", "category": "movement", "count": 4983, "share": 6.09, "hits": 146, "hit_rate": 2.9, "dealt": 1998.7, "taken": 1802.5, "net": 196.2, "avg_dealt": 13.7, "close_net": 12.0, "mid_net": -78.9, "far_net": 263.1}, {"action": "COMBO_212", "name": "Alma Negra (13f)", "cmd": "2, 1, 2", "category": "attack", "count": 601, "share": 0.74, "hits": 114, "hit_rate": 19.0, "dealt": 881.3, "taken": 757.0, "net": 124.3, "avg_dealt": 7.7, "close_net": 31.7, "mid_net": -15.7, "far_net": 108.3}, {"action": "ROLL_ESCAPE", "name": "Esquiva com Rolamento", "cmd": "Frente + LT/L2", "category": "defense", "count": 279, "share": 0.34, "hits": 11, "hit_rate": 3.9, "dealt": 143.6, "taken": 176.7, "net": -33.1, "avg_dealt": 13.1, "close_net": 28.3, "mid_net": 16.4, "far_net": -77.8}, {"action": "IDLE", "name": "Parado", "cmd": "-", "category": "defense", "count": 12, "share": 0.01, "hits": 1, "hit_rate": 8.3, "dealt": 5.0, "taken": 47.3, "net": -42.3, "avg_dealt": 5.0, "close_net": 0.0, "mid_net": -42.3, "far_net": 0.0}, {"action": "SPECIAL_COMBO", "name": "Especial Extra", "cmd": "Sequência", "category": "attack", "count": 188, "share": 0.23, "hits": 8, "hit_rate": 4.3, "dealt": 78.6, "taken": 134.0, "net": -55.4, "avg_dealt": 9.8, "close_net": -14.9, "mid_net": -19.8, "far_net": -20.7}, {"action": "CROUCH", "name": "Agachar", "cmd": "Segurar Baixo", "category": "defense", "count": 16, "share": 0.02, "hits": 2, "hit_rate": 12.5, "dealt": 11.1, "taken": 75.7, "net": -64.6, "avg_dealt": 5.6, "close_net": -73.7, "mid_net": 9.1, "far_net": 0.0}, {"action": "JUMP_BACK", "name": "Pulo Trás", "cmd": "Cima-Trás", "category": "defense", "count": 324, "share": 0.4, "hits": 10, "hit_rate": 3.1, "dealt": 117.0, "taken": 244.4, "net": -127.4, "avg_dealt": 11.7, "close_net": 0.0, "mid_net": -61.4, "far_net": -66.0}, {"action": "SPEAR_COMBO", "name": "Lança (Get Over Here!)", "cmd": "Trás, Frente + 1", "category": "attack", "count": 284, "share": 0.35, "hits": 37, "hit_rate": 13.0, "dealt": 387.7, "taken": 518.2, "net": -130.5, "avg_dealt": 10.5, "close_net": -34.4, "mid_net": -159.8, "far_net": 63.7}, {"action": "TELEPORT_STRIKE", "name": "Porto do Inferno", "cmd": "Baixo, Trás + 3", "category": "attack", "count": 298, "share": 0.36, "hits": 30, "hit_rate": 10.1, "dealt": 305.4, "taken": 456.8, "net": -151.4, "avg_dealt": 10.2, "close_net": 3.6, "mid_net": -52.2, "far_net": -102.8}, {"action": "FATAL_BLOW", "name": "Golpe Fatal (Venha Cá!)", "cmd": "LT + RT", "category": "attack", "count": 174, "share": 0.21, "hits": 6, "hit_rate": 3.4, "dealt": 56.9, "taken": 217.8, "net": -160.9, "avg_dealt": 9.5, "close_net": 16.5, "mid_net": -156.0, "far_net": -21.4}, {"action": "WALK_BACK", "name": "Recuar", "cmd": "Segurar Trás", "category": "defense", "count": 468, "share": 0.57, "hits": 12, "hit_rate": 2.6, "dealt": 154.7, "taken": 402.1, "net": -247.4, "avg_dealt": 12.9, "close_net": 32.8, "mid_net": -195.3, "far_net": -84.9}, {"action": "THROW", "name": "Arremesso", "cmd": "LB / 1+3", "category": "attack", "count": 573, "share": 0.7, "hits": 29, "hit_rate": 5.1, "dealt": 359.5, "taken": 613.9, "net": -254.4, "avg_dealt": 12.4, "close_net": -4.9, "mid_net": -116.1, "far_net": -133.4}, {"action": "LOW_MIXUP", "name": "Sem Alma (Low Mixup)", "cmd": "Frente + 4, 2, 3", "category": "attack", "count": 9999, "share": 12.23, "hits": 1393, "hit_rate": 13.9, "dealt": 13723.8, "taken": 14010.7, "net": -286.9, "avg_dealt": 9.9, "close_net": 76.4, "mid_net": -554.5, "far_net": 191.2}, {"action": "FRONT_PUNCH", "name": "Soco Direto", "cmd": "1 (X/Quad)", "category": "attack", "count": 1077, "share": 1.32, "hits": 57, "hit_rate": 5.3, "dealt": 614.3, "taken": 906.0, "net": -291.7, "avg_dealt": 10.8, "close_net": -90.6, "mid_net": -246.0, "far_net": 44.9}, {"action": "BACK_PUNCH", "name": "Ataque Espectral", "cmd": "2 (Y/Tri)", "category": "attack", "count": 1022, "share": 1.25, "hits": 37, "hit_rate": 3.6, "dealt": 424.6, "taken": 718.3, "net": -293.7, "avg_dealt": 11.5, "close_net": -35.1, "mid_net": -259.2, "far_net": 0.6}, {"action": "FRONT_KICK", "name": "Chute Dobradiça", "cmd": "3 (A/X)", "category": "attack", "count": 2343, "share": 2.87, "hits": 141, "hit_rate": 6.0, "dealt": 1679.4, "taken": 1982.0, "net": -302.6, "avg_dealt": 11.9, "close_net": 29.3, "mid_net": -193.9, "far_net": -138.0}, {"action": "DASH_FORWARD", "name": "Corrida / Dash Frente", "cmd": "Frente, Frente", "category": "movement", "count": 682, "share": 0.83, "hits": 31, "hit_rate": 4.5, "dealt": 306.0, "taken": 661.3, "net": -355.3, "avg_dealt": 9.9, "close_net": -31.6, "mid_net": -81.8, "far_net": -241.9}, {"action": "WALK_FORWARD", "name": "Avançar", "cmd": "Segurar Frente", "category": "movement", "count": 2349, "share": 2.87, "hits": 43, "hit_rate": 1.8, "dealt": 527.5, "taken": 939.3, "net": -411.8, "avg_dealt": 12.3, "close_net": 0.0, "mid_net": -391.6, "far_net": -20.2}, {"action": "SWEEP", "name": "Picada Escorpião", "cmd": "Trás + 4", "category": "attack", "count": 696, "share": 0.85, "hits": 45, "hit_rate": 6.5, "dealt": 324.4, "taken": 742.7, "net": -418.3, "avg_dealt": 7.2, "close_net": -82.8, "mid_net": -254.8, "far_net": -80.7}, {"action": "SPECIAL_PROJECTILE", "name": "Chama Infernal", "cmd": "Baixo, Frente + 1", "category": "attack", "count": 656, "share": 0.8, "hits": 33, "hit_rate": 5.0, "dealt": 345.7, "taken": 771.9, "net": -426.2, "avg_dealt": 10.5, "close_net": 7.6, "mid_net": -205.9, "far_net": -227.9}, {"action": "HELLPORT_AMP_COMBO", "name": "Portal Amplificado + Combo", "cmd": "Baixo, Trás + 3 + RB, F+3,4", "category": "attack", "count": 714, "share": 0.87, "hits": 93, "hit_rate": 13.0, "dealt": 703.0, "taken": 1180.0, "net": -477.0, "avg_dealt": 7.6, "close_net": -52.5, "mid_net": -120.7, "far_net": -303.8}, {"action": "SPEAR_AMP_COMBO", "name": "Lança Amplificada + Combo", "cmd": "Trás, Frente + 1 + RB, 2,1,2", "category": "attack", "count": 299, "share": 0.37, "hits": 43, "hit_rate": 14.4, "dealt": 241.4, "taken": 732.0, "net": -490.6, "avg_dealt": 5.6, "close_net": -106.8, "mid_net": -178.2, "far_net": -205.6}, {"action": "COMBO_112", "name": "Tormento (7f)", "cmd": "1, 1, 2", "category": "attack", "count": 3914, "share": 4.79, "hits": 662, "hit_rate": 16.9, "dealt": 4724.2, "taken": 5368.1, "net": -643.9, "avg_dealt": 7.1, "close_net": -131.7, "mid_net": -641.8, "far_net": 129.6}, {"action": "BACK_KICK", "name": "Chute Giratório", "cmd": "Trás + 3", "category": "attack", "count": 2611, "share": 3.19, "hits": 130, "hit_rate": 5.0, "dealt": 1635.8, "taken": 2382.3, "net": -746.5, "avg_dealt": 12.6, "close_net": -188.2, "mid_net": -782.2, "far_net": 223.9}, {"action": "UPPERCUT", "name": "Lança Ascendente", "cmd": "Baixo + 2", "category": "attack", "count": 2375, "share": 2.9, "hits": 221, "hit_rate": 9.3, "dealt": 1963.8, "taken": 2944.1, "net": -980.3, "avg_dealt": 8.9, "close_net": -174.7, "mid_net": -702.2, "far_net": -103.4}, {"action": "OVERHEAD_STRIKE", "name": "Corte Ascendente (Overhead)", "cmd": "Trás + 2", "category": "attack", "count": 4750, "share": 5.81, "hits": 381, "hit_rate": 8.0, "dealt": 3651.4, "taken": 4939.4, "net": -1288.0, "avg_dealt": 9.6, "close_net": -136.9, "mid_net": -1064.4, "far_net": -86.7}, {"action": "COMBO_B14", "name": "Assombrado / Vingança", "cmd": "Trás + 1, 4", "category": "attack", "count": 1777, "share": 2.17, "hits": 179, "hit_rate": 10.1, "dealt": 1247.7, "taken": 2560.6, "net": -1312.9, "avg_dealt": 7.0, "close_net": -190.9, "mid_net": -743.7, "far_net": -378.3}, {"action": "BLOCK_HIGH", "name": "Guarda Alta", "cmd": "RT/R2 em pé", "category": "defense", "count": 17490, "share": 21.39, "hits": 510, "hit_rate": 2.9, "dealt": 6126.7, "taken": 7576.4, "net": -1449.7, "avg_dealt": 12.0, "close_net": 118.8, "mid_net": -1916.8, "far_net": 348.3}, {"action": "COMBO_F34", "name": "Cinzas Caídas", "cmd": "Frente + 3, 4", "category": "attack", "count": 2966, "share": 3.63, "hits": 196, "hit_rate": 6.6, "dealt": 1655.2, "taken": 3105.1, "net": -1449.9, "avg_dealt": 8.4, "close_net": -199.3, "mid_net": -780.2, "far_net": -470.4}, {"action": "BLOCK_LOW", "name": "Guarda Baixa", "cmd": "Baixo + RT/R2", "category": "defense", "count": 15137, "share": 18.51, "hits": 464, "hit_rate": 3.1, "dealt": 5047.6, "taken": 7026.9, "net": -1979.3, "avg_dealt": 10.9, "close_net": 52.7, "mid_net": -1445.0, "far_net": -587.0}], "highlights": {"top_hit_rate": [{"action": "COMBO_212", "name": "Alma Negra (13f)", "cmd": "2, 1, 2", "category": "attack", "count": 601, "share": 0.74, "hits": 114, "hit_rate": 19.0, "dealt": 881.3, "taken": 757.0, "net": 124.3, "avg_dealt": 7.7, "close_net": 31.7, "mid_net": -15.7, "far_net": 108.3}, {"action": "COMBO_112", "name": "Tormento (7f)", "cmd": "1, 1, 2", "category": "attack", "count": 3914, "share": 4.79, "hits": 662, "hit_rate": 16.9, "dealt": 4724.2, "taken": 5368.1, "net": -643.9, "avg_dealt": 7.1, "close_net": -131.7, "mid_net": -641.8, "far_net": 129.6}, {"action": "SPEAR_AMP_COMBO", "name": "Lança Amplificada + Combo", "cmd": "Trás, Frente + 1 + RB, 2,1,2", "category": "attack", "count": 299, "share": 0.37, "hits": 43, "hit_rate": 14.4, "dealt": 241.4, "taken": 732.0, "net": -490.6, "avg_dealt": 5.6, "close_net": -106.8, "mid_net": -178.2, "far_net": -205.6}, {"action": "JUMPKICK_COMBO", "name": "Voadora + Combo", "cmd": "Pulo Frente + 3 -> 1,1,2", "category": "attack", "count": 2702, "share": 3.3, "hits": 381, "hit_rate": 14.1, "dealt": 6109.1, "taken": 5257.2, "net": 851.9, "avg_dealt": 16.0, "close_net": 16.6, "mid_net": -44.8, "far_net": 880.1}, {"action": "LOW_MIXUP", "name": "Sem Alma (Low Mixup)", "cmd": "Frente + 4, 2, 3", "category": "attack", "count": 9999, "share": 12.23, "hits": 1393, "hit_rate": 13.9, "dealt": 13723.8, "taken": 14010.7, "net": -286.9, "avg_dealt": 9.9, "close_net": 76.4, "mid_net": -554.5, "far_net": 191.2}, {"action": "SPEAR_COMBO", "name": "Lança (Get Over Here!)", "cmd": "Trás, Frente + 1", "category": "attack", "count": 284, "share": 0.35, "hits": 37, "hit_rate": 13.0, "dealt": 387.7, "taken": 518.2, "net": -130.5, "avg_dealt": 10.5, "close_net": -34.4, "mid_net": -159.8, "far_net": 63.7}], "top_dmg": [{"action": "LOW_MIXUP", "name": "Sem Alma (Low Mixup)", "cmd": "Frente + 4, 2, 3", "category": "attack", "count": 9999, "share": 12.23, "hits": 1393, "hit_rate": 13.9, "dealt": 13723.8, "taken": 14010.7, "net": -286.9, "avg_dealt": 9.9, "close_net": 76.4, "mid_net": -554.5, "far_net": 191.2}, {"action": "JUMPKICK_COMBO", "name": "Voadora + Combo", "cmd": "Pulo Frente + 3 -> 1,1,2", "category": "attack", "count": 2702, "share": 3.3, "hits": 381, "hit_rate": 14.1, "dealt": 6109.1, "taken": 5257.2, "net": 851.9, "avg_dealt": 16.0, "close_net": 16.6, "mid_net": -44.8, "far_net": 880.1}, {"action": "COMBO_112", "name": "Tormento (7f)", "cmd": "1, 1, 2", "category": "attack", "count": 3914, "share": 4.79, "hits": 662, "hit_rate": 16.9, "dealt": 4724.2, "taken": 5368.1, "net": -643.9, "avg_dealt": 7.1, "close_net": -131.7, "mid_net": -641.8, "far_net": 129.6}, {"action": "OVERHEAD_STRIKE", "name": "Corte Ascendente (Overhead)", "cmd": "Trás + 2", "category": "attack", "count": 4750, "share": 5.81, "hits": 381, "hit_rate": 8.0, "dealt": 3651.4, "taken": 4939.4, "net": -1288.0, "avg_dealt": 9.6, "close_net": -136.9, "mid_net": -1064.4, "far_net": -86.7}, {"action": "UPPERCUT", "name": "Lança Ascendente", "cmd": "Baixo + 2", "category": "attack", "count": 2375, "share": 2.9, "hits": 221, "hit_rate": 9.3, "dealt": 1963.8, "taken": 2944.1, "net": -980.3, "avg_dealt": 8.9, "close_net": -174.7, "mid_net": -702.2, "far_net": -103.4}, {"action": "FRONT_KICK", "name": "Chute Dobradiça", "cmd": "3 (A/X)", "category": "attack", "count": 2343, "share": 2.87, "hits": 141, "hit_rate": 6.0, "dealt": 1679.4, "taken": 1982.0, "net": -302.6, "avg_dealt": 11.9, "close_net": 29.3, "mid_net": -193.9, "far_net": -138.0}], "top_net": [{"action": "JUMPKICK_COMBO", "name": "Voadora + Combo", "cmd": "Pulo Frente + 3 -> 1,1,2", "category": "attack", "count": 2702, "share": 3.3, "hits": 381, "hit_rate": 14.1, "dealt": 6109.1, "taken": 5257.2, "net": 851.9, "avg_dealt": 16.0, "close_net": 16.6, "mid_net": -44.8, "far_net": 880.1}, {"action": "JUMP_FORWARD", "name": "Pulo Frente", "cmd": "Cima-Frente", "category": "movement", "count": 4983, "share": 6.09, "hits": 146, "hit_rate": 2.9, "dealt": 1998.7, "taken": 1802.5, "net": 196.2, "avg_dealt": 13.7, "close_net": 12.0, "mid_net": -78.9, "far_net": 263.1}, {"action": "COMBO_212", "name": "Alma Negra (13f)", "cmd": "2, 1, 2", "category": "attack", "count": 601, "share": 0.74, "hits": 114, "hit_rate": 19.0, "dealt": 881.3, "taken": 757.0, "net": 124.3, "avg_dealt": 7.7, "close_net": 31.7, "mid_net": -15.7, "far_net": 108.3}, {"action": "ROLL_ESCAPE", "name": "Esquiva com Rolamento", "cmd": "Frente + LT/L2", "category": "defense", "count": 279, "share": 0.34, "hits": 11, "hit_rate": 3.9, "dealt": 143.6, "taken": 176.7, "net": -33.1, "avg_dealt": 13.1, "close_net": 28.3, "mid_net": 16.4, "far_net": -77.8}, {"action": "IDLE", "name": "Parado", "cmd": "-", "category": "defense", "count": 12, "share": 0.01, "hits": 1, "hit_rate": 8.3, "dealt": 5.0, "taken": 47.3, "net": -42.3, "avg_dealt": 5.0, "close_net": 0.0, "mid_net": -42.3, "far_net": 0.0}, {"action": "SPECIAL_COMBO", "name": "Especial Extra", "cmd": "Sequência", "category": "attack", "count": 188, "share": 0.23, "hits": 8, "hit_rate": 4.3, "dealt": 78.6, "taken": 134.0, "net": -55.4, "avg_dealt": 9.8, "close_net": -14.9, "mid_net": -19.8, "far_net": -20.7}], "worst_net": [{"action": "BLOCK_LOW", "name": "Guarda Baixa", "cmd": "Baixo + RT/R2", "category": "defense", "count": 15137, "share": 18.51, "hits": 464, "hit_rate": 3.1, "dealt": 5047.6, "taken": 7026.9, "net": -1979.3, "avg_dealt": 10.9, "close_net": 52.7, "mid_net": -1445.0, "far_net": -587.0}, {"action": "COMBO_F34", "name": "Cinzas Caídas", "cmd": "Frente + 3, 4", "category": "attack", "count": 2966, "share": 3.63, "hits": 196, "hit_rate": 6.6, "dealt": 1655.2, "taken": 3105.1, "net": -1449.9, "avg_dealt": 8.4, "close_net": -199.3, "mid_net": -780.2, "far_net": -470.4}, {"action": "BLOCK_HIGH", "name": "Guarda Alta", "cmd": "RT/R2 em pé", "category": "defense", "count": 17490, "share": 21.39, "hits": 510, "hit_rate": 2.9, "dealt": 6126.7, "taken": 7576.4, "net": -1449.7, "avg_dealt": 12.0, "close_net": 118.8, "mid_net": -1916.8, "far_net": 348.3}, {"action": "COMBO_B14", "name": "Assombrado / Vingança", "cmd": "Trás + 1, 4", "category": "attack", "count": 1777, "share": 2.17, "hits": 179, "hit_rate": 10.1, "dealt": 1247.7, "taken": 2560.6, "net": -1312.9, "avg_dealt": 7.0, "close_net": -190.9, "mid_net": -743.7, "far_net": -378.3}, {"action": "OVERHEAD_STRIKE", "name": "Corte Ascendente (Overhead)", "cmd": "Trás + 2", "category": "attack", "count": 4750, "share": 5.81, "hits": 381, "hit_rate": 8.0, "dealt": 3651.4, "taken": 4939.4, "net": -1288.0, "avg_dealt": 9.6, "close_net": -136.9, "mid_net": -1064.4, "far_net": -86.7}, {"action": "UPPERCUT", "name": "Lança Ascendente", "cmd": "Baixo + 2", "category": "attack", "count": 2375, "share": 2.9, "hits": 221, "hit_rate": 9.3, "dealt": 1963.8, "taken": 2944.1, "net": -980.3, "avg_dealt": 8.9, "close_net": -174.7, "mid_net": -702.2, "far_net": -103.4}, {"action": "BACK_KICK", "name": "Chute Giratório", "cmd": "Trás + 3", "category": "attack", "count": 2611, "share": 3.19, "hits": 130, "hit_rate": 5.0, "dealt": 1635.8, "taken": 2382.3, "net": -746.5, "avg_dealt": 12.6, "close_net": -188.2, "mid_net": -782.2, "far_net": 223.9}]}, "sessions": [{"idx": 1, "file": "session_20261217_003611.jsonl", "time": "00:36:11", "steps": 223, "hits": 6, "attacks": 135, "hit_rate": 4.4, "block_rate": 30.0, "dealt": 70.1, "taken": 426.9, "net": -356.8, "parity": 16.4, "p2_kos": 3, "p1_kos": 16}, {"idx": 2, "file": "session_20261217_010501.jsonl", "time": "01:05:01", "steps": 452, "hits": 7, "attacks": 86, "hit_rate": 8.1, "block_rate": 73.2, "dealt": 97.1, "taken": 982.0, "net": -884.9, "parity": 9.9, "p2_kos": 4, "p1_kos": 26}, {"idx": 3, "file": "session_20261217_011227.jsonl", "time": "01:12:27", "steps": 60, "hits": 3, "attacks": 33, "hit_rate": 9.1, "block_rate": 43.3, "dealt": 42.5, "taken": 24.7, "net": 17.8, "parity": 172.1, "p2_kos": 4, "p1_kos": 5}, {"idx": 4, "file": "session_20261217_011806.jsonl", "time": "01:18:06", "steps": 300, "hits": 19, "attacks": 214, "hit_rate": 8.9, "block_rate": 11.3, "dealt": 263.4, "taken": 232.0, "net": 31.4, "parity": 113.5, "p2_kos": 12, "p1_kos": 12}, {"idx": 5, "file": "session_20261217_012546.jsonl", "time": "01:25:46", "steps": 756, "hits": 64, "attacks": 603, "hit_rate": 10.6, "block_rate": 7.3, "dealt": 713.7, "taken": 651.4, "net": 62.3, "parity": 109.6, "p2_kos": 24, "p1_kos": 31}, {"idx": 6, "file": "session_20261217_013054.jsonl", "time": "01:30:54", "steps": 576, "hits": 39, "attacks": 488, "hit_rate": 8.0, "block_rate": 8.3, "dealt": 296.4, "taken": 349.2, "net": -52.8, "parity": 84.9, "p2_kos": 13, "p1_kos": 28}, {"idx": 7, "file": "session_20261217_013429.jsonl", "time": "01:34:29", "steps": 648, "hits": 44, "attacks": 558, "hit_rate": 7.9, "block_rate": 9.6, "dealt": 410.5, "taken": 500.7, "net": -90.2, "parity": 82.0, "p2_kos": 23, "p1_kos": 25}, {"idx": 8, "file": "session_20261217_013838.jsonl", "time": "01:38:38", "steps": 792, "hits": 48, "attacks": 623, "hit_rate": 7.7, "block_rate": 8.0, "dealt": 396.9, "taken": 536.0, "net": -139.1, "parity": 74.0, "p2_kos": 18, "p1_kos": 33}, {"idx": 9, "file": "session_20261217_014416.jsonl", "time": "01:44:16", "steps": 744, "hits": 40, "attacks": 601, "hit_rate": 6.7, "block_rate": 7.0, "dealt": 348.3, "taken": 501.5, "net": -153.2, "parity": 69.5, "p2_kos": 24, "p1_kos": 39}, {"idx": 10, "file": "session_20261217_014906.jsonl", "time": "01:49:06", "steps": 660, "hits": 42, "attacks": 518, "hit_rate": 8.1, "block_rate": 9.2, "dealt": 425.4, "taken": 513.0, "net": -87.6, "parity": 82.9, "p2_kos": 26, "p1_kos": 28}, {"idx": 11, "file": "session_20261217_015324.jsonl", "time": "01:53:24", "steps": 1068, "hits": 62, "attacks": 676, "hit_rate": 9.2, "block_rate": 30.0, "dealt": 478.4, "taken": 914.3, "net": -435.9, "parity": 52.3, "p2_kos": 22, "p1_kos": 37}, {"idx": 12, "file": "session_20261217_020000.jsonl", "time": "02:00:00", "steps": 960, "hits": 61, "attacks": 651, "hit_rate": 9.4, "block_rate": 27.8, "dealt": 460.8, "taken": 830.6, "net": -369.8, "parity": 55.5, "p2_kos": 17, "p1_kos": 48}, {"idx": 13, "file": "session_20261217_020702.jsonl", "time": "02:07:02", "steps": 756, "hits": 54, "attacks": 519, "hit_rate": 10.4, "block_rate": 27.5, "dealt": 300.2, "taken": 533.6, "net": -233.4, "parity": 56.3, "p2_kos": 22, "p1_kos": 27}, {"idx": 14, "file": "session_20261217_021513.jsonl", "time": "02:15:13", "steps": 1596, "hits": 103, "attacks": 885, "hit_rate": 11.6, "block_rate": 33.6, "dealt": 955.5, "taken": 1499.3, "net": -543.8, "parity": 63.7, "p2_kos": 34, "p1_kos": 83}, {"idx": 15, "file": "session_20261217_022310.jsonl", "time": "02:23:10", "steps": 636, "hits": 44, "attacks": 264, "hit_rate": 16.7, "block_rate": 45.0, "dealt": 386.7, "taken": 629.1, "net": -242.4, "parity": 61.5, "p2_kos": 15, "p1_kos": 29}, {"idx": 16, "file": "session_20261217_022846.jsonl", "time": "02:28:46", "steps": 1116, "hits": 52, "attacks": 522, "hit_rate": 10.0, "block_rate": 33.9, "dealt": 464.6, "taken": 1011.5, "net": -546.9, "parity": 45.9, "p2_kos": 20, "p1_kos": 59}, {"idx": 17, "file": "session_20261217_023621.jsonl", "time": "02:36:21", "steps": 3360, "hits": 206, "attacks": 2126, "hit_rate": 9.7, "block_rate": 34.3, "dealt": 2729.1, "taken": 2693.4, "net": 35.7, "parity": 101.3, "p2_kos": 42, "p1_kos": 164}, {"idx": 18, "file": "session_20261217_024912.jsonl", "time": "02:49:12", "steps": 2796, "hits": 177, "attacks": 1316, "hit_rate": 13.4, "block_rate": 49.0, "dealt": 1615.5, "taken": 2027.5, "net": -412.0, "parity": 79.7, "p2_kos": 73, "p1_kos": 96}, {"idx": 19, "file": "session_20261217_030015.jsonl", "time": "03:00:15", "steps": 3468, "hits": 197, "attacks": 1643, "hit_rate": 12.0, "block_rate": 49.5, "dealt": 1650.6, "taken": 2845.9, "net": -1195.3, "parity": 58.0, "p2_kos": 93, "p1_kos": 174}, {"idx": 20, "file": "session_20261217_031234.jsonl", "time": "03:12:34", "steps": 2532, "hits": 160, "attacks": 1619, "hit_rate": 9.9, "block_rate": 28.1, "dealt": 1628.4, "taken": 2049.0, "net": -420.6, "parity": 79.5, "p2_kos": 61, "p1_kos": 113}, {"idx": 21, "file": "session_20261217_032442.jsonl", "time": "03:24:42", "steps": 3024, "hits": 220, "attacks": 1670, "hit_rate": 13.2, "block_rate": 34.8, "dealt": 2243.9, "taken": 2505.6, "net": -261.7, "parity": 89.6, "p2_kos": 81, "p1_kos": 116}, {"idx": 22, "file": "session_20261217_033702.jsonl", "time": "03:37:02", "steps": 2592, "hits": 150, "attacks": 1468, "hit_rate": 10.2, "block_rate": 41.5, "dealt": 1577.2, "taken": 2160.0, "net": -582.8, "parity": 73.0, "p2_kos": 66, "p1_kos": 124}, {"idx": 23, "file": "session_20261217_034953.jsonl", "time": "03:49:53", "steps": 2760, "hits": 177, "attacks": 1393, "hit_rate": 12.7, "block_rate": 47.5, "dealt": 1640.1, "taken": 2365.9, "net": -725.8, "parity": 69.3, "p2_kos": 61, "p1_kos": 122}, {"idx": 24, "file": "session_20261217_040114.jsonl", "time": "04:01:14", "steps": 3012, "hits": 195, "attacks": 1581, "hit_rate": 12.3, "block_rate": 45.1, "dealt": 2126.3, "taken": 2510.5, "net": -384.2, "parity": 84.7, "p2_kos": 68, "p1_kos": 133}, {"idx": 25, "file": "session_20261217_041317.jsonl", "time": "04:13:17", "steps": 5964, "hits": 441, "attacks": 3012, "hit_rate": 14.6, "block_rate": 47.1, "dealt": 4725.3, "taken": 4672.6, "net": 52.7, "parity": 101.1, "p2_kos": 154, "p1_kos": 264}, {"idx": 26, "file": "session_20261217_043801.jsonl", "time": "04:38:01", "steps": 2892, "hits": 190, "attacks": 1595, "hit_rate": 11.9, "block_rate": 43.2, "dealt": 1971.5, "taken": 2721.3, "net": -749.8, "parity": 72.4, "p2_kos": 84, "p1_kos": 124}, {"idx": 27, "file": "session_20261217_045000.jsonl", "time": "04:50:00", "steps": 6096, "hits": 393, "attacks": 3177, "hit_rate": 12.4, "block_rate": 46.3, "dealt": 4415.8, "taken": 4714.1, "net": -298.3, "parity": 93.7, "p2_kos": 158, "p1_kos": 253}, {"idx": 28, "file": "session_20261217_051359.jsonl", "time": "05:13:59", "steps": 3096, "hits": 217, "attacks": 1578, "hit_rate": 13.8, "block_rate": 47.7, "dealt": 2589.4, "taken": 2684.6, "net": -95.2, "parity": 96.5, "p2_kos": 78, "p1_kos": 142}, {"idx": 29, "file": "session_20261217_052608.jsonl", "time": "05:26:08", "steps": 2628, "hits": 160, "attacks": 1428, "hit_rate": 11.2, "block_rate": 43.8, "dealt": 1854.9, "taken": 2331.2, "net": -476.3, "parity": 79.6, "p2_kos": 72, "p1_kos": 116}, {"idx": 30, "file": "session_20261217_053644.jsonl", "time": "05:36:44", "steps": 2952, "hits": 173, "attacks": 1702, "hit_rate": 10.2, "block_rate": 33.8, "dealt": 1733.4, "taken": 2692.0, "net": -958.6, "parity": 64.4, "p2_kos": 65, "p1_kos": 139}, {"idx": 31, "file": "session_20261217_054847.jsonl", "time": "05:48:47", "steps": 3168, "hits": 198, "attacks": 1681, "hit_rate": 11.8, "block_rate": 45.4, "dealt": 2052.9, "taken": 2865.9, "net": -813.0, "parity": 71.6, "p2_kos": 75, "p1_kos": 141}, {"idx": 32, "file": "session_20261217_060144.jsonl", "time": "06:01:44", "steps": 2592, "hits": 185, "attacks": 1340, "hit_rate": 13.8, "block_rate": 46.4, "dealt": 1942.5, "taken": 2037.4, "net": -94.9, "parity": 95.3, "p2_kos": 70, "p1_kos": 120}, {"idx": 33, "file": "session_20261217_061311.jsonl", "time": "06:13:11", "steps": 5592, "hits": 354, "attacks": 2821, "hit_rate": 12.5, "block_rate": 48.2, "dealt": 3671.9, "taken": 4798.6, "net": -1126.7, "parity": 76.5, "p2_kos": 133, "p1_kos": 254}, {"idx": 34, "file": "session_20261217_063845.jsonl", "time": "06:38:45", "steps": 5076, "hits": 407, "attacks": 3300, "hit_rate": 12.3, "block_rate": 33.3, "dealt": 4038.2, "taken": 4186.9, "net": -148.7, "parity": 96.4, "p2_kos": 146, "p1_kos": 193}, {"idx": 35, "file": "session_20261217_070243.jsonl", "time": "07:02:43", "steps": 5076, "hits": 429, "attacks": 3082, "hit_rate": 13.9, "block_rate": 37.4, "dealt": 4064.2, "taken": 4894.6, "net": -830.4, "parity": 83.0, "p2_kos": 164, "p1_kos": 253}, {"idx": 36, "file": "session_20261217_072707.jsonl", "time": "07:27:07", "steps": 1740, "hits": 129, "attacks": 1055, "hit_rate": 12.2, "block_rate": 37.4, "dealt": 1169.5, "taken": 1357.9, "net": -188.4, "parity": 86.1, "p2_kos": 53, "p1_kos": 56}], "milestones": [{"time": "01:08", "title": "Setup & Gravação Humana", "desc": "7.320 steps gravados do usuário vs CPU Difícil + BC init (bc_init.pt)."}, {"time": "02:21–04:11", "title": "Ciclos #1–#19", "desc": "Eliminação do stall/Fatal Blow no neutro, trava anti-tartaruga (49,4% -> 27,8%), recente=8 anti-Bloqueio Perfeito."}, {"time": "04:13–04:36", "title": "Ciclo #21 (5.496 steps)", "desc": "Recorde intermediário PPO +32,68 (#139) com 99,8% de paridade global (4.336% vs 4.345%) e LOW_MIXUP +732,4%."}, {"time": "04:50–05:12", "title": "Ciclo #23 (5.508 steps)", "desc": "Placar 11–8 (58% wins) e recorde PPO +32,80 (#41); 10 golpes positivos simultâneos."}, {"time": "05:26–05:35", "title": "Ciclo #25 Round #6", "desc": "Vitória por 100% HP vs 0% tomando apenas 1% (mais próximo de Flawless oficial na madrugada)."}, {"time": "06:38–06:59", "title": "Ciclo #30 (5.044 steps)", "desc": "Recorde de win rate: 9–4 (69,2%) fechando 9–5 (64,3%), bloqueio em 33,4% (BLOCK_HIGH +205,5%), PPO +30,10."}, {"time": "07:02–07:23", "title": "Ciclo #31 (4.956 steps)", "desc": "RECORDE HISTÓRICO PPO +40,08 (#106) salvo em checkpoints/mk11/best.pt; placar 5–4 (acumulado 14–9 = 60,9%)."}, {"time": "07:27–07:38", "title": "Ciclo #32 (1.740 steps)", "desc": "Corte final no MID (OVERHEAD -270% -> -46,9%), início positivo (+1,9% até 1.176 steps) e FAR +71,0%."}]};
+    const fmtInt = n => Number(n).toLocaleString("pt-BR");
+    const fmtPct = (n, plus=false) => (plus && n > 0 ? "+" : "") + Number(n).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
+
+    const s = DATA.summary;
+    const kpis = [
+      ["Total de Ações / Golpes IA", fmtInt(s.total_steps), `${s.sessions} sessões contínuas na madrugada`, "gold"],
+      ["Total de Acertos Conectados", fmtInt(s.total_hits), `${fmtInt(s.p2_kos)} KOs aplicados vs ${fmtInt(s.p1_kos)} sofridos`, "blue"],
+      ["Dano Total Causado", fmtPct(s.total_dealt), `Paridade geral: ${fmtPct(s.overall_parity)} vs ${fmtPct(s.total_taken)} sofrido`, "pos"],
+      ["Recorde PPO & Melhor Win Rate", "+40,08 / 69,2%", "Ciclo #31 (+40,08 best.pt) e #30 (9–4 -> 9–5)", "gold"],
+      ["Referência Humana Gravada", fmtInt(s.human.steps) + " steps", `${fmtInt(s.human.hits)} acertos | Causado ${fmtPct(s.human.dealt)} vs ${fmtPct(s.human.taken)}`, "blue"],
+    ];
+    document.getElementById("kpi-grid").innerHTML = kpis.map(([l, v, sub, cls]) => `
+      <div class="card">
+        <div class="kpi-label">${l}</div>
+        <div class="kpi-value ${cls}">${v}</div>
+        <div class="kpi-sub">${sub}</div>
+      </div>
+    `).join("");
+
+    function renderBars(elId, items, valKey, labelFn, color, maxAbs) {
+      const el = document.getElementById(elId);
+      const maxV = maxAbs || Math.max(...items.map(i => Math.abs(i[valKey])), 1);
+      el.innerHTML = items.map(i => {
+        const w = Math.max(4, Math.min(100, (Math.abs(i[valKey]) / maxV) * 100));
+        return `
+          <div class="bar-item">
+            <div class="bar-label">${i.action}<small>${i.name} (${fmtInt(i.count)}x)</small></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w.toFixed(1)}%;background:${color};"></div></div>
+            <div class="bar-val" style="color:${color}">${labelFn(i)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    renderBars("hit-rate-bars", DATA.highlights.top_hit_rate, "hit_rate", i => `${fmtPct(i.hit_rate)} (${i.hits})`, "var(--green)", 22);
+    renderBars("dmg-dealt-bars", DATA.highlights.top_dmg, "dealt", i => fmtPct(i.dealt), "var(--gold)");
+    renderBars("best-net-bars", DATA.highlights.top_net, "net", i => fmtPct(i.net, true), "var(--blue)");
+    renderBars("worst-net-bars", DATA.highlights.worst_net, "net", i => fmtPct(i.net, true), "var(--red)");
+
+    // SVG Timeline chart
+    (function renderTimeline() {
+      const sess = DATA.sessions;
+      const W = 1100, H = 250, P = 42;
+      const maxY = Math.max(130, ...sess.map(x => x.parity));
+      const xPos = i => P + (i / Math.max(1, sess.length - 1)) * (W - P * 2);
+      const yPos = v => H - P - (Math.min(maxY, Math.max(0, v)) / maxY) * (H - P * 1.6);
+
+      const parityPts = sess.map((x, i) => `${xPos(i).toFixed(1)},${yPos(x.parity).toFixed(1)}`).join(" ");
+      const blockPts = sess.map((x, i) => `${xPos(i).toFixed(1)},${yPos(x.block_rate).toFixed(1)}`).join(" ");
+      const y100 = yPos(100).toFixed(1);
+
+      const dots = sess.map((x, i) => `
+        <circle cx="${xPos(i).toFixed(1)}" cy="${yPos(x.parity).toFixed(1)}" r="3.6" fill="${x.parity >= 95 ? '#3ddc97' : '#f5b942'}">
+          <title>#${x.idx} (${x.time}): ${x.steps} steps | Paridade ${x.parity}% | Bloqueio ${x.block_rate}% | Hit% ${x.hit_rate}%</title>
+        </circle>
+      `).join("");
+
+      const ticks = sess.filter((_, i) => i % 4 === 0 || i === sess.length - 1).map(x => {
+        const i = sess.indexOf(x);
+        return `<text x="${xPos(i).toFixed(1)}" y="${H - 12}" fill="#93a1b8" font-size="11" text-anchor="middle">${x.time.slice(0,5)}</text>`;
+      }).join("");
+
+      document.getElementById("timeline-chart").innerHTML = `
+        <svg class="timeline" viewBox="0 0 ${W} ${H}">
+          <line x1="${P}" y1="${y100}" x2="${W-P}" y2="${y100}" stroke="#3ddc97" stroke-dasharray="5 5" stroke-opacity="0.55" />
+          <text x="${P+4}" y="${y100 - 5}" fill="#3ddc97" font-size="11">Paridade 100% (empate de dano)</text>
+          <polyline fill="none" stroke="#58a6ff" stroke-width="2" stroke-opacity="0.75" points="${blockPts}" />
+          <polyline fill="none" stroke="#f5b942" stroke-width="2.5" points="${parityPts}" />
+          ${dots}
+          ${ticks}
+        </svg>
+      `;
+    })();
+
+    // Distance & Human benchmark cards
+    const dhEl = document.getElementById("dist-and-human");
+    dhEl.innerHTML = DATA.dist.map(d => `
+      <div class="card">
+        <h3>Distância: ${d.zone}</h3>
+        <div class="kpi-value ${d.net >= 0 ? 'pos' : 'neg'}" style="font-size:1.35rem;">${fmtPct(d.net, true)}</div>
+        <div class="kpi-sub">${fmtInt(d.steps)} steps (${d.share}%) | ${fmtInt(d.hits)} acertos | Paridade ${fmtPct(d.parity)}</div>
+        <div class="kpi-sub">Causado: ${fmtPct(d.dealt)} vs Sofrido: ${fmtPct(d.taken)}</div>
+      </div>
+    `).join("") + `
+      <div class="card">
+        <h3>Referência Humana (00:50–01:01)</h3>
+        <div class="kpi-value blue" style="font-size:1.35rem;">${fmtPct(s.human.parity)} paridade</div>
+        <div class="kpi-sub">${fmtInt(s.human.steps)} steps | ${fmtInt(s.human.hits)} acertos | Bloqueio ${fmtPct(s.human.block_rate)}</div>
+        <div class="kpi-sub">Causado: ${fmtPct(s.human.dealt)} vs Sofrido: ${fmtPct(s.human.taken)}</div>
+      </div>
+    `;
+
+    // Interactive Moves Table
+    let curCat = "all";
+    let sortCol = "net";
+    let sortAsc = false;
+    const tbody = document.querySelector("#moves-table tbody");
+
+    function renderMoves() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const rows = DATA.moves.filter(m => {
+        if (curCat !== "all" && m.category !== curCat) return false;
+        if (!q) return true;
+        return m.action.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.cmd.toLowerCase().includes(q);
+      });
+      rows.sort((a, b) => {
+        const va = a[sortCol], vb = b[sortCol];
+        if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return sortAsc ? va - vb : vb - va;
+      });
+      tbody.innerHTML = rows.map(m => `
+        <tr>
+          <td><strong>${m.action}</strong> <span class="tag ${m.category}">${m.name}</span></td>
+          <td style="color:var(--muted)">${m.cmd}</td>
+          <td class="num">${fmtInt(m.count)}</td>
+          <td class="num">${fmtPct(m.share)}</td>
+          <td class="num">${fmtInt(m.hits)}</td>
+          <td class="num"><strong>${fmtPct(m.hit_rate)}</strong></td>
+          <td class="num pos">${fmtPct(m.dealt)}</td>
+          <td class="num neg">${fmtPct(m.taken)}</td>
+          <td class="num ${m.net >= 0 ? 'pos' : 'neg'}"><strong>${fmtPct(m.net, true)}</strong></td>
+          <td class="num ${m.close_net >= 0 ? 'pos' : 'neg'}">${fmtPct(m.close_net, true)}</td>
+          <td class="num ${m.mid_net >= 0 ? 'pos' : 'neg'}">${fmtPct(m.mid_net, true)}</td>
+          <td class="num ${m.far_net >= 0 ? 'pos' : 'neg'}">${fmtPct(m.far_net, true)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        curCat = btn.dataset.cat;
+        renderMoves();
+      });
+    });
+    document.getElementById("search-input").addEventListener("input", renderMoves);
+    document.querySelectorAll("#moves-table thead th[data-col]").forEach(th => {
+      th.addEventListener("click", () => {
+        const col = th.dataset.col;
+        if (sortCol === col) sortAsc = !sortAsc;
+        else { sortCol = col; sortAsc = col === "action"; }
+        renderMoves();
+      });
+    });
+    renderMoves();
+
+    document.getElementById("milestones").innerHTML = DATA.milestones.map(m => `
+      <div class="milestone">
+        <div class="milestone-time">${m.time}</div>
+        <div class="milestone-title">${m.title}</div>
+        <div class="milestone-desc">${m.desc}</div>
+      </div>
+    `).join("");
+
+    document.querySelector("#sessions-table tbody").innerHTML = [...DATA.sessions].reverse().map(x => `
+      <tr>
+        <td>#${x.idx}</td>
+        <td>${x.time}</td>
+        <td style="color:var(--muted)">${x.file}</td>
+        <td class="num">${fmtInt(x.steps)}</td>
+        <td class="num">${fmtInt(x.hits)}</td>
+        <td class="num">${fmtPct(x.hit_rate)}</td>
+        <td class="num">${fmtPct(x.block_rate)}</td>
+        <td class="num pos">${fmtPct(x.dealt)}</td>
+        <td class="num neg">${fmtPct(x.taken)}</td>
+        <td class="num ${x.net >= 0 ? 'pos' : 'neg'}"><strong>${fmtPct(x.net, true)}</strong></td>
+        <td class="num">${fmtPct(x.parity)}</td>
+        <td class="num">${x.p2_kos} / ${x.p1_kos}</td>
+      </tr>
+    `).join("");
+  </script>
+</body>
+</html>

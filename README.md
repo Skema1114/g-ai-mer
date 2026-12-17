@@ -134,6 +134,7 @@ O modo live (`gaimer play --online-learn`) combina aprendizado em tempo real com
   - `logs/opponent_study.json`: taxa de bloqueio/acerto da CPU, golpes mais eficientes e golpes mais punidos.
   - `logs/coach_thoughts.jsonl`: raciocínio estruturado de cada leitura tática do Coach Ollama (`huihui_ai/qwen3.5-abliterated:9b`).
   - `logs/flawless_history.jsonl`: registra com carimbo exato de data/hora (`YYYY-MM-DD HH:MM:SS`) cada vitória/barra limpa **Flawless** alcançada tanto em rounds oficiais quanto em barras cheias no Modo Treino.
+  - [training_history.html](training_history.html): painel visual interativo (offline) consolidando todas as 36 sessões (`81.759` steps da IA + `7.320` steps humanos), quantidade de golpes, maiores taxas de acerto, maiores danos, maiores vazamentos e gráfico de evolução completa.
 
 > **Nota:** Utilize exclusivamente em modos **offline / treino / vs CPU** para aprendizado e experimentação.
 
